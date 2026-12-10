@@ -1,0 +1,734 @@
+{
+  "meta": {
+    "variableCollections": {
+      "VariableCollectionId:1": {
+        "id": "VariableCollectionId:1",
+        "key": "VariableCollectionId:1",
+        "name": "D5Rent Tokens",
+        "modes": [
+          {
+            "modeId": "VariableCollectionId:1/mode1",
+            "name": "Light"
+          }
+        ],
+        "defaultModeId": "VariableCollectionId:1/mode1",
+        "variableIds": [
+          "VariableID:1",
+          "VariableID:2",
+          "VariableID:3",
+          "VariableID:4",
+          "VariableID:5",
+          "VariableID:6",
+          "VariableID:7",
+          "VariableID:8",
+          "VariableID:9",
+          "VariableID:10",
+          "VariableID:11",
+          "VariableID:12",
+          "VariableID:13",
+          "VariableID:14",
+          "VariableID:15",
+          "VariableID:16",
+          "VariableID:17",
+          "VariableID:18",
+          "VariableID:19",
+          "VariableID:20",
+          "VariableID:21",
+          "VariableID:22",
+          "VariableID:23",
+          "VariableID:24",
+          "VariableID:25",
+          "VariableID:26",
+          "VariableID:27",
+          "VariableID:28",
+          "VariableID:29"
+        ],
+        "hiddenFromPublishing": false,
+        "remote": false
+      }
+    },
+    "variables": {
+      "VariableID:1": {
+        "id": "VariableID:1",
+        "key": "VariableID:1",
+        "name": "color/hero-bg",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.039216,
+            "g": 0.062745,
+            "b": 0.113725,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-hero-bg)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:2": {
+        "id": "VariableID:2",
+        "key": "VariableID:2",
+        "name": "color/hero-surface",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.070588,
+            "g": 0.109804,
+            "b": 0.184314,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-hero-surface)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:3": {
+        "id": "VariableID:3",
+        "key": "VariableID:3",
+        "name": "color/hero-emerald",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.05098,
+            "g": 0.541176,
+            "b": 0.313725,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-hero-emerald)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:4": {
+        "id": "VariableID:4",
+        "key": "VariableID:4",
+        "name": "color/primary",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.039216,
+            "g": 0.062745,
+            "b": 0.113725,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-primary)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:5": {
+        "id": "VariableID:5",
+        "key": "VariableID:5",
+        "name": "color/on-primary",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 1.0,
+            "g": 1.0,
+            "b": 1.0,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-on-primary)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:6": {
+        "id": "VariableID:6",
+        "key": "VariableID:6",
+        "name": "color/secondary",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.105882,
+            "g": 0.141176,
+            "b": 0.211765,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-secondary)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:7": {
+        "id": "VariableID:7",
+        "key": "VariableID:7",
+        "name": "color/accent",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.109804,
+            "g": 0.839216,
+            "b": 0.482353,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-accent)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:8": {
+        "id": "VariableID:8",
+        "key": "VariableID:8",
+        "name": "color/accent-strong",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.015686,
+            "g": 0.470588,
+            "b": 0.341176,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-accent-strong)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:9": {
+        "id": "VariableID:9",
+        "key": "VariableID:9",
+        "name": "color/accent-on-dark",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.203922,
+            "g": 0.827451,
+            "b": 0.6,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-accent-on-dark)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:10": {
+        "id": "VariableID:10",
+        "key": "VariableID:10",
+        "name": "color/accent-soft",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.92549,
+            "g": 0.992157,
+            "b": 0.960784,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-accent-soft)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:11": {
+        "id": "VariableID:11",
+        "key": "VariableID:11",
+        "name": "color/on-accent",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.023529,
+            "g": 0.12549,
+            "b": 0.078431,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-on-accent)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:12": {
+        "id": "VariableID:12",
+        "key": "VariableID:12",
+        "name": "color/background",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 1.0,
+            "g": 1.0,
+            "b": 1.0,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-background)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:13": {
+        "id": "VariableID:13",
+        "key": "VariableID:13",
+        "name": "color/surface-subtle",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.956863,
+            "g": 0.964706,
+            "b": 0.976471,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-surface-subtle)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:14": {
+        "id": "VariableID:14",
+        "key": "VariableID:14",
+        "name": "color/foreground",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.05098,
+            "g": 0.078431,
+            "b": 0.141176,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-foreground)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:15": {
+        "id": "VariableID:15",
+        "key": "VariableID:15",
+        "name": "color/card",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 1.0,
+            "g": 1.0,
+            "b": 1.0,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-card)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:16": {
+        "id": "VariableID:16",
+        "key": "VariableID:16",
+        "name": "color/muted",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.945098,
+            "g": 0.960784,
+            "b": 0.976471,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-muted)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:17": {
+        "id": "VariableID:17",
+        "key": "VariableID:17",
+        "name": "color/muted-foreground",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.278431,
+            "g": 0.333333,
+            "b": 0.411765,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-muted-foreground)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:18": {
+        "id": "VariableID:18",
+        "key": "VariableID:18",
+        "name": "color/muted-on-dark",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.796078,
+            "g": 0.835294,
+            "b": 0.882353,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-muted-on-dark)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:19": {
+        "id": "VariableID:19",
+        "key": "VariableID:19",
+        "name": "color/border",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.886275,
+            "g": 0.909804,
+            "b": 0.941176,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-border)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:20": {
+        "id": "VariableID:20",
+        "key": "VariableID:20",
+        "name": "color/border-dark",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.105882,
+            "g": 0.145098,
+            "b": 0.219608,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-border-dark)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:21": {
+        "id": "VariableID:21",
+        "key": "VariableID:21",
+        "name": "color/warning",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.705882,
+            "g": 0.32549,
+            "b": 0.035294,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-warning)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:22": {
+        "id": "VariableID:22",
+        "key": "VariableID:22",
+        "name": "color/warning-soft",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.996078,
+            "g": 0.952941,
+            "b": 0.780392,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-warning-soft)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:23": {
+        "id": "VariableID:23",
+        "key": "VariableID:23",
+        "name": "color/destructive",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.72549,
+            "g": 0.109804,
+            "b": 0.109804,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-destructive)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:24": {
+        "id": "VariableID:24",
+        "key": "VariableID:24",
+        "name": "color/destructive-soft",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.996078,
+            "g": 0.886275,
+            "b": 0.886275,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-destructive-soft)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:25": {
+        "id": "VariableID:25",
+        "key": "VariableID:25",
+        "name": "color/info",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.113725,
+            "g": 0.305882,
+            "b": 0.847059,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-info)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:26": {
+        "id": "VariableID:26",
+        "key": "VariableID:26",
+        "name": "color/info-soft",
+        "resolvedType": "COLOR",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": {
+            "r": 0.858824,
+            "g": 0.917647,
+            "b": 0.996078,
+            "a": 1.0
+          }
+        },
+        "codeSyntax": {
+          "WEB": "var(--color-info-soft)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:27": {
+        "id": "VariableID:27",
+        "key": "VariableID:27",
+        "name": "font/heading",
+        "resolvedType": "STRING",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": "Poppins"
+        },
+        "codeSyntax": {
+          "WEB": "var(--font-heading)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:28": {
+        "id": "VariableID:28",
+        "key": "VariableID:28",
+        "name": "font/body",
+        "resolvedType": "STRING",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": "Inter"
+        },
+        "codeSyntax": {
+          "WEB": "var(--font-body)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      },
+      "VariableID:29": {
+        "id": "VariableID:29",
+        "key": "VariableID:29",
+        "name": "font/mono",
+        "resolvedType": "STRING",
+        "variableCollectionId": "VariableCollectionId:1",
+        "scopes": [
+          "ALL_SCOPES"
+        ],
+        "valuesByMode": {
+          "VariableCollectionId:1/mode1": "Liberation Mono"
+        },
+        "codeSyntax": {
+          "WEB": "var(--font-mono)"
+        },
+        "description": "Synced from UI/UX Pro Max DTCG tokens",
+        "hiddenFromPublishing": false,
+        "remote": false
+      }
+    }
+  }
+}
