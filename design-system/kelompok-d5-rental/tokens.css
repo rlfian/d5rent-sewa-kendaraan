@@ -1,0 +1,59 @@
+/* hallmark: theme=custom-reference (deep-navy+emerald) | critique=Aligned to user reference with WCAG AA contrast and 24-hour rental controls */
+/* Design Tokens - Kelompok D5 Rental (D5Rent) */
+
+:root {
+  --color-hero-bg: #0A101D;
+  --color-hero-surface: #121C2F;
+  --color-hero-emerald: #0D8A50;
+  --color-primary: #0A101D;
+  --color-on-primary: #FFFFFF;
+  --color-secondary: #1E293B;
+  --color-on-secondary: #FFFFFF;
+  --color-accent: #1CD67B;
+  --color-accent-hover: #15B868;
+  --color-accent-strong: #047857;
+  --color-accent-on-dark: #34D399;
+  --color-accent-soft: #ECFDF5;
+  --color-on-accent: #062014;
+  --color-background: #FFFFFF;
+  --color-surface-subtle: #F4F6F9;
+  --color-foreground: #0F172A;
+  --color-card: #FFFFFF;
+  --color-card-foreground: #0F172A;
+  --color-muted: #F1F5F9;
+  --color-muted-foreground: #475569;
+  --color-muted-on-dark: #CBD5E1;
+  --color-border: #E2E8F0;
+  --color-border-dark: #1E293B;
+  --color-warning: #B45309;
+  --color-warning-soft: #FEF3C7;
+  --color-destructive: #DC2626;
+  --color-destructive-soft: #FEE2E2;
+  --color-on-destructive: #FFFFFF;
+  --color-ring: #047857;
+
+  --font-heading: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  --space-3xl: 64px;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 9999px;
+
+  --shadow-sm: 0 1px 2px rgba(10, 16, 29, 0.05);
+  --shadow-md: 0 6px 20px rgba(10, 16, 29, 0.07);
+  --shadow-lg: 0 16px 36px rgba(10, 16, 29, 0.12);
+
+  --container-max: 1220px;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+}

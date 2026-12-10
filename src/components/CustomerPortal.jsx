@@ -1,0 +1,989 @@
+import React, { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  CreditCard,
+  FileText,
+  Lock,
+  MessageCircle,
+  Printer,
+  ShieldCheck,
+  Star,
+  UserCheck
+} from 'lucide-react';
+import { apiRequest } from '../utils/api';
+import {
+  buildWaLink,
+  formatRupiah,
+  formatWib,
+  localWibInputToIso,
+  STATUS_LABELS,
+  toLocalInputWib
+} from '../utils/format';
+import QrCodeSvg from './QrCodeSvg';
+
+export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams = null }) {
+  const [form, setForm] = useState({ nama: '', email: resetParams?.email || '', password: '', no_hp: '', new_password: '' });
+  const hasResetToken = Boolean(resetParams?.token);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      if (mode === 'login') {
+        const res = await apiRequest('/api/auth/login', {
+          method: 'POST',
+          body: { email: form.email, password: form.password }
+        });
+        onSuccess(res);
+      } else if (mode === 'register') {
+        const res = await apiRequest('/api/auth/register', {
+          method: 'POST',
+          body: { nama: form.nama, email: form.email, password: form.password, no_hp: form.no_hp }
+        });
+        onSuccess(res);
+      } else if (hasResetToken) {
+        const res = await apiRequest('/api/auth/reset-password', {
+          method: 'POST',
+          body: { email: form.email, token: resetParams.token, new_password: form.new_password }
+        });
+        onNotify(res.message, 'success');
+        window.history.replaceState(null, '', '/');
+        onChangeMode('login');
+      } else {
+        const res = await apiRequest('/api/auth/forgot-password', {
+          method: 'POST',
+          body: { email: form.email }
+        });
+        onNotify(res.message, 'success');
+        onChangeMode('login');
+      }
+    } catch (err) {
+      setError(err.message);
+      if (err.code === 'ACCOUNT_NOT_CLAIMED' || err.code === 'WALKIN_ACCOUNT_EXISTS') {
+        onChangeMode('reset');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const quickLogin = async (email, password) => {
+    setError('');
+    setLoading(true);
+    try {
+      const res = await apiRequest('/api/auth/login', { method: 'POST', body: { email, password } });
+      onSuccess(res);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <main className="container section-block" style={{ maxWidth: '540px' }}>
+      <div className="panel-card">
+        <h1 style={{ fontSize: '1.6rem', marginBottom: '8px' }}>
+          {mode === 'login' ? 'Masuk ke Akun D5Rent' : mode === 'register' ? 'Daftar Akun Pelanggan' : 'Atur atau Klaim Password'}
+        </h1>
+        <p style={{ color: 'var(--color-muted-foreground)', marginBottom: '20px', fontSize: '0.94rem' }}>
+          Akses pencarian 24 jam, pemesanan, pembayaran simulasi, dan pengelola armada.
+        </p>
+
+        <div className="tabs-row" style={{ justifyContent: 'flex-start', marginBottom: '20px' }}>
+          <button type="button" className={`tab-btn ${mode === 'login' ? 'active' : ''}`} onClick={() => onChangeMode('login')}>
+            Masuk
+          </button>
+          <button type="button" className={`tab-btn ${mode === 'register' ? 'active' : ''}`} onClick={() => onChangeMode('register')}>
+            Daftar Baru
+          </button>
+          <button type="button" className={`tab-btn ${mode === 'reset' ? 'active' : ''}`} onClick={() => onChangeMode('reset')}>
+            Klaim / Reset Password
+          </button>
+        </div>
+
+        {error && (
+          <div className="alert-banner alert-error" role="alert" style={{ marginBottom: '16px' }}>
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          {mode === 'register' && (
+            <>
+              <div className="field-group">
+                <label htmlFor="auth-nama" className="field-label">Nama Lengkap</label>
+                <input id="auth-nama" className="input-control" value={form.nama} onChange={(e) => setForm({ ...form, nama: e.target.value })} required />
+              </div>
+              <div className="field-group">
+                <label htmlFor="auth-hp" className="field-label">Nomor WhatsApp / HP</label>
+                <input id="auth-hp" className="input-control" placeholder="081234567890" value={form.no_hp} onChange={(e) => setForm({ ...form, no_hp: e.target.value })} required />
+              </div>
+            </>
+          )}
+
+          <div className="field-group">
+            <label htmlFor="auth-email" className="field-label">Email</label>
+            <input id="auth-email" type="email" className="input-control" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+          </div>
+
+          {mode !== 'reset' && (
+            <div className="field-group">
+              <label htmlFor="auth-pass" className="field-label">Password{mode === 'register' ? ' (min 8 karakter)' : ''}</label>
+              <input id="auth-pass" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} className="input-control" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={mode === 'register' ? 8 : undefined} />
+            </div>
+          )}
+          {mode === 'reset' && hasResetToken && (
+            <div className="field-group">
+              <label htmlFor="auth-new-pass" className="field-label">Password Baru (min 8 karakter)</label>
+              <input id="auth-new-pass" type="password" autoComplete="new-password" className="input-control" value={form.new_password} onChange={(e) => setForm({ ...form, new_password: e.target.value })} required minLength={8} />
+            </div>
+          )}
+          {mode === 'reset' && !hasResetToken && (
+            <div className="alert-banner alert-info" style={{ fontSize: '0.86rem' }}>
+              <span>Masukkan email akun Anda. Pengelola akan memverifikasi identitas Anda lalu mengirim tautan atur password sekali pakai ke WhatsApp Anda (berlaku 24 jam). Cara ini juga dipakai untuk mengklaim akun dari transaksi loket.</span>
+            </div>
+          )}
+
+          <button type="submit" className="btn-emerald-pill" disabled={loading}>
+            <span>{loading ? 'Memproses...' : mode === 'login' ? 'Masuk Sekarang' : mode === 'register' ? 'Buat Akun Pelanggan' : hasResetToken ? 'Simpan Password Baru' : 'Minta Tautan Atur Password'}</span>
+            <span className="cta-arrow-chip" aria-hidden="true"><ArrowRight size={16} /></span>
+          </button>
+        </form>
+
+        <div style={{ marginTop: '24px', paddingTop: '18px', borderTop: '1px solid var(--color-border)' }}>
+          <p style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '10px', color: 'var(--color-muted-foreground)' }}>
+            Akun Uji Cepat (Siap Demo Online):
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            <button type="button" className="btn-outline-pill" onClick={() => quickLogin('budi@contoh.id', 'Budi123!')}>
+              Demo Verified: Budi
+            </button>
+            <button type="button" className="btn-outline-pill" onClick={() => quickLogin('siti@contoh.id', 'Siti123!')}>
+              Demo KYC: Siti
+            </button>
+            <button type="button" className="btn-dark-pill" onClick={() => quickLogin('admin@d5rent.id', 'Admin123!')}>
+              Demo Admin Utama
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstrap, onBack, onCreated, onGoProfile }) {
+  const [mulai, setMulai] = useState(initialStart);
+  const [selesai, setSelesai] = useState(initialEnd);
+  const [denganSupir, setDenganSupir] = useState(false);
+  const [kodePromo, setKodePromo] = useState('');
+  const [catatan, setCatatan] = useState('');
+  const [estimate, setEstimate] = useState(null);
+  const [error, setError] = useState('');
+  const [errorCode, setErrorCode] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const TIME_ERRORS = ['INVALID_DATE', 'MIN_DURATION', 'START_IN_PAST', 'PAST_START', 'INVALID_START', 'OUTSIDE_HOURS', 'MAX_ADVANCE', 'SCHEDULE_CONFLICT'];
+
+  const loadEstimate = async () => {
+    setError('');
+    try {
+      const data = await apiRequest('/api/reservasi/estimasi-harga', {
+        method: 'POST',
+        body: {
+          kendaraan_id: vehicle.id,
+          waktu_mulai: localWibInputToIso(mulai),
+          waktu_selesai: localWibInputToIso(selesai),
+          dengan_supir: denganSupir,
+          kode_promo: kodePromo
+        }
+      });
+      setEstimate(data);
+    } catch (err) {
+      setError(err.message);
+      setErrorCode(err.code || '');
+      setEstimate(null);
+    }
+  };
+
+  useEffect(() => {
+    if (vehicle && mulai && selesai) loadEstimate();
+  }, [vehicle?.id, mulai, selesai, denganSupir]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSubmitting(true);
+    try {
+      const res = await apiRequest('/api/reservasi', {
+        method: 'POST',
+        body: {
+          kendaraan_id: vehicle.id,
+          waktu_mulai: localWibInputToIso(mulai),
+          waktu_selesai: localWibInputToIso(selesai),
+          dengan_supir: denganSupir,
+          kode_promo: kodePromo,
+          catatan_pelanggan: catatan
+        }
+      });
+      onCreated(res.reservasi);
+    } catch (err) {
+      setError(err.message);
+      setErrorCode(err.code || '');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const resetNow = () => {
+    const now = new Date();
+    const tomorrow = new Date(now.getTime() + 24 * 3600_000);
+    setMulai(toLocalInputWib(now));
+    setSelesai(toLocalInputWib(tomorrow));
+  };
+
+  const simMissing = !denganSupir && user && user.status_sim !== 'terverifikasi';
+  const ktpMissing = user && user.status_ktp !== 'terverifikasi';
+
+  return (
+    <main className="container section-block">
+      <div style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <h1 style={{ fontSize: '1.75rem' }}>Konfirmasi Checkout Sewa</h1>
+        <button type="button" className="btn-outline-pill" onClick={onBack}>Kembali ke Katalog</button>
+      </div>
+
+      <div className="showcase-split">
+        <form className="panel-card" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+            <img src={vehicle.foto_utama_url} alt={`${vehicle.merk} ${vehicle.model}`} width={140} height={94} style={{ borderRadius: '12px', objectFit: 'cover' }} />
+            <div>
+              <span className="badge badge-emerald">{vehicle.nama_kategori}</span>
+              <h2 style={{ fontSize: '1.25rem', marginTop: '6px' }}>{vehicle.merk} {vehicle.model}</h2>
+              <p style={{ color: 'var(--color-muted-foreground)', fontSize: '0.88rem' }}>{vehicle.plat_nomor} / {vehicle.transmisi === 'matic' ? 'Matic' : 'Manual'}</p>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+            <div className="field-group">
+              <label htmlFor="co-mulai" className="field-label">Waktu Mulai (WIB)</label>
+              <input id="co-mulai" type="datetime-local" className="input-control" value={mulai} onChange={(e) => setMulai(e.target.value)} required />
+            </div>
+            <div className="field-group">
+              <label htmlFor="co-selesai" className="field-label">Waktu Selesai (WIB)</label>
+              <input id="co-selesai" type="datetime-local" className="input-control" value={selesai} onChange={(e) => setSelesai(e.target.value)} required />
+            </div>
+          </div>
+
+          {estimate && !estimate.isKelipatan24 && (
+            <div className="alert-banner alert-warning">
+              <span>Durasi bukan kelipatan pas 24 jam, sehingga dibulatkan menjadi {estimate.durasiHari} hari sewa.</span>
+            </div>
+          )}
+
+          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+            <button type="button" className={`tab-btn ${!denganSupir ? 'active' : ''}`} onClick={() => setDenganSupir(false)}>
+              Lepas Kunci
+            </button>
+            <button type="button" className={`tab-btn ${denganSupir ? 'active' : ''}`} onClick={() => setDenganSupir(true)}>
+              Dengan Supir ({bootstrap?.supir_tersedia_count || 0} siap)
+            </button>
+          </div>
+
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
+            <div className="field-group" style={{ flex: 1 }}>
+              <label htmlFor="co-promo" className="field-label">Kode Kupon Promo (Opsional: HEMAT10 / D5BARU)</label>
+              <input id="co-promo" className="input-control" value={kodePromo} onChange={(e) => setKodePromo(e.target.value)} placeholder="Masukkan kode promo" />
+            </div>
+            <button type="button" className="btn-outline-pill" onClick={loadEstimate}>Terapkan</button>
+          </div>
+
+          <div className="field-group">
+            <label htmlFor="co-note" className="field-label">Catatan Perjalanan (Opsional)</label>
+            <input id="co-note" className="input-control" value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="Misal: penjemputan di stasiun atau kebutuhan bagasi" />
+          </div>
+
+          {(ktpMissing || simMissing) && (
+            <div className="alert-banner alert-info">
+              <span>
+                Status dokumen Anda saat ini ({ktpMissing ? 'KTP belum terverifikasi' : 'KTP terverifikasi'}{!denganSupir && simMissing ? ', SIM belum terverifikasi untuk Lepas Kunci' : ''}). Anda tetap dapat memesan dan mengunci unit; status menjadi Menunggu Verifikasi KYC setelah bayar.
+              </span>
+              <button type="button" className="btn-outline-pill" onClick={onGoProfile}>Lengkapi KYC</button>
+            </div>
+          )}
+
+          {error && (
+            <div className="alert-banner alert-error" role="alert">
+              <span>{error}</span>
+              {['UNPAID_FINE_EXISTS', 'UNPAID_FINE', 'MAX_PENDING', 'MAX_PENDING_EXCEEDED', 'HOARDING_LIMIT'].includes(errorCode) || /tagihan|menunggu pembayaran/i.test(error) ? (
+                <button type="button" className="btn-outline-pill" onClick={onGoProfile}>Lihat Reservasi Saya</button>
+              ) : TIME_ERRORS.includes(errorCode) || /waktu|tanggal|durasi|jadwal/i.test(error) ? (
+                <button type="button" className="btn-outline-pill" onClick={resetNow}>Reset ke Sekarang</button>
+              ) : null}
+            </div>
+          )}
+
+          <button type="submit" className="btn-emerald-pill" disabled={submitting || !estimate}>
+            <span>{submitting ? 'Mengunci Unit & Membuat Reservasi...' : 'Buat Reservasi & Kunci Unit 30 Menit'}</span>
+            <span className="cta-arrow-chip" aria-hidden="true"><ArrowRight size={16} /></span>
+          </button>
+        </form>
+
+        <aside className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <h2 style={{ fontSize: '1.25rem' }}>Rincian Biaya & Aturan Kontrak</h2>
+          {estimate ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.95rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span>Tarif Dasar ({estimate.durasiHari} hari x {formatRupiah(estimate.tarifHarian)})</span>
+                <strong className="tabular-nums">{formatRupiah(estimate.biayaDasar)}</strong>
+              </div>
+              {estimate.peakPenyesuaian > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-warning)' }}>
+                  <span>Penyesuaian Musim Puncak (blok 12+ jam)</span>
+                  <strong className="tabular-nums">+{formatRupiah(estimate.peakPenyesuaian)}</strong>
+                </div>
+              )}
+              {estimate.diskonDurasiNilai < 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-accent-strong)' }}>
+                  <span>{estimate.diskonDurasiNama}</span>
+                  <strong className="tabular-nums">{formatRupiah(estimate.diskonDurasiNilai)}</strong>
+                </div>
+              )}
+              {estimate.biayaSupir > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Layanan Supir ({estimate.durasiHari} hari)</span>
+                  <strong className="tabular-nums">+{formatRupiah(estimate.biayaSupir)}</strong>
+                </div>
+              )}
+              {estimate.diskonKupon > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--color-accent-strong)' }}>
+                  <span>Potongan Promo ({estimate.kupon?.kode_promo})</span>
+                  <strong className="tabular-nums">-{formatRupiah(estimate.diskonKupon)}</strong>
+                </div>
+              )}
+              {estimate.kuponError && <div className="alert-banner alert-warning">{estimate.kuponError}</div>}
+              <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '12px', borderTop: '2px solid var(--color-border)', fontSize: '1.15rem' }}>
+                <strong>Total Biaya Sewa</strong>
+                <strong className="tabular-nums" style={{ color: 'var(--color-accent-strong)' }}>{formatRupiah(estimate.totalBiayaSewa)}</strong>
+              </div>
+            </div>
+          ) : (
+            <p style={{ color: 'var(--color-muted-foreground)' }}>Pilih waktu mulai dan selesai minimal 24 jam untuk melihat rincian harga.</p>
+          )}
+
+          <div style={{ backgroundColor: 'var(--color-surface-subtle)', borderRadius: '12px', padding: '16px', fontSize: '0.88rem', color: 'var(--color-muted-foreground)' }}>
+            <strong style={{ color: 'var(--color-foreground)', display: 'block', marginBottom: '6px' }}>Ketentuan Keterlambatan & Penguncian:</strong>
+            <p>Toleransi keterlambatan {bootstrap?.pengaturan?.grace_period_menit || 60} menit. Melewati toleransi dikenakan denda {bootstrap?.pengaturan?.persen_denda_per_jam || 15}% per jam (maks {bootstrap?.pengaturan?.persen_cap_denda_harian || 125}% per 24 jam) dari tarif kontrak.</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}
+
+export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBack }) {
+  const [metode, setMetode] = useState('qris');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [nowMs, setNowMs] = useState(Date.now());
+
+  const pendingExt = reservation.perpanjangan?.find((e) => e.status_perpanjangan === 'menunggu_pembayaran');
+  const unpaidFine = reservation.pengembalian?.status_pelunasan_tambahan === 'belum_lunas';
+  const jenisTagihan = unpaidFine ? 'denda_pengembalian' : pendingExt ? 'perpanjangan_sewa' : 'sewa_awal';
+  const amountDue = unpaidFine ? reservation.pengembalian.total_tagihan_tambahan : pendingExt ? pendingExt.biaya_tambahan : reservation.total_biaya_sewa;
+  const isWaitingPay = reservation.status_reservasi === 'menunggu_pembayaran' || Boolean(pendingExt) || unpaidFine;
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const deadlineIso = pendingExt ? pendingExt.batas_bayar : reservation.batas_bayar;
+  const remSec = Math.max(0, Math.floor((new Date(deadlineIso).getTime() - nowMs) / 1000));
+  const remLabel = `${String(Math.floor(remSec / 60)).padStart(2, '0')}:${String(remSec % 60).padStart(2, '0')}`;
+
+  const simulate = async (hasil) => {
+    setError('');
+    setLoading(true);
+    try {
+      const res = await apiRequest('/api/pembayaran/simulasi', {
+        method: 'POST',
+        body: {
+          reservasi_id: reservation.id,
+          perpanjangan_id: pendingExt ? pendingExt.id : null,
+          jenis_tagihan: jenisTagihan,
+          metode_simulasi: metode,
+          hasil,
+          idempotency_key: hasil === 'lunas' ? `ui-${jenisTagihan}-${reservation.id}-${pendingExt?.id || 0}` : null
+        }
+      });
+      onUpdated(res.reservasi);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const waUrl = buildWaLink(
+    bootstrap?.pengaturan?.no_wa_admin,
+    `Halo Admin D5Rent, saya ingin konfirmasi reservasi kode ${reservation.kode_booking} untuk unit ${reservation.kendaraan?.merk} ${reservation.kendaraan?.model}.`
+  );
+
+  return (
+    <main className="container section-block">
+      <div className="no-print" style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+        <h1 style={{ fontSize: '1.75rem' }}>Pembayaran Simulasi & Invoice Digital</h1>
+        <button type="button" className="btn-outline-pill" onClick={onBack}>Kembali ke Riwayat</button>
+      </div>
+
+      {error && <div className="alert-banner alert-error" role="alert" style={{ marginBottom: '16px' }}>{error}</div>}
+
+      <div className="showcase-split">
+        {isWaitingPay && (
+          <section className="panel-card no-print" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ fontSize: '1.25rem' }}>Simulator Pembayaran ({jenisTagihan.replace('_', ' ')})</h2>
+              {!unpaidFine && <span className="badge badge-amber tabular-nums">Batas Waktu {remLabel}</span>}
+            </div>
+
+            <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: 'var(--color-surface-subtle)' }}>
+              <div style={{ fontSize: '0.88rem', color: 'var(--color-muted-foreground)' }}>Total Tagihan</div>
+              <div className="tabular-nums" style={{ fontSize: '1.85rem', fontWeight: 700, color: 'var(--color-foreground)' }}>
+                {formatRupiah(amountDue)}
+              </div>
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="sim-metode" className="field-label">Pilih Metode Simulasi</label>
+              <select id="sim-metode" className="select-control" value={metode} onChange={(e) => setMetode(e.target.value)}>
+                <option value="qris">QRIS Instan</option>
+                <option value="virtual_account">Virtual Account Bank</option>
+                <option value="transfer_bank">Transfer Bank Manual</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <button type="button" className="btn-emerald-pill" disabled={loading} onClick={() => simulate('lunas')}>
+                <span>Simulasi Bayar Berhasil</span>
+                <span className="cta-arrow-chip" aria-hidden="true"><CheckCircle2 size={16} /></span>
+              </button>
+              <button type="button" className="btn-outline-pill" disabled={loading} onClick={() => simulate('gagal')}>
+                Simulasi Bayar Gagal
+              </button>
+              {jenisTagihan === 'sewa_awal' && (
+                <button type="button" className="btn-danger-pill" disabled={loading} onClick={() => simulate('expired')}>
+                  Simulasi Kedaluwarsa
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Printable Digital Invoice + QR */}
+        <section className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
+            <div>
+              <span className="badge badge-emerald">{STATUS_LABELS[reservation.status_reservasi]}</span>
+              <h2 style={{ fontSize: '1.3rem', marginTop: '8px' }} className="mono">{reservation.kode_booking}</h2>
+              <p style={{ color: 'var(--color-muted-foreground)', fontSize: '0.88rem' }}>
+                {reservation.kendaraan?.merk} {reservation.kendaraan?.model} ({reservation.kendaraan?.plat_nomor})
+              </p>
+            </div>
+            <QrCodeSvg value={`D5RENT:${reservation.kode_booking}`} size={96} />
+          </div>
+
+          <div style={{ fontSize: '0.92rem', display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '12px', borderTop: '1px solid var(--color-border)' }}>
+            <div><strong>Penyewa:</strong> {reservation.pelanggan?.nama} ({reservation.pelanggan?.no_hp})</div>
+            <div><strong>Jadwal Ambil:</strong> {formatWib(reservation.waktu_mulai)}</div>
+            <div><strong>Jadwal Kembali:</strong> {formatWib(reservation.waktu_selesai)}</div>
+            <div><strong>Layanan:</strong> {reservation.dengan_supir ? `Dengan Supir (${reservation.supir?.nama || 'Ditugaskan'})` : 'Lepas Kunci'}</div>
+            <div><strong>Total Sewa Kontrak:</strong> <span className="tabular-nums">{formatRupiah(reservation.total_biaya_sewa)}</span></div>
+            {reservation.pengembalian && (
+              <div><strong>Tagihan Denda/Kerusakan:</strong> <span className="tabular-nums">{formatRupiah(reservation.pengembalian.total_tagihan_tambahan)} ({reservation.pengembalian.status_pelunasan_tambahan})</span></div>
+            )}
+          </div>
+
+          <div>
+            <strong style={{ fontSize: '0.9rem' }}>Riwayat Transaksi Pembayaran:</strong>
+            <ul style={{ margin: '8px 0 0 0', paddingLeft: '18px', fontSize: '0.86rem', color: 'var(--color-muted-foreground)' }}>
+              {(reservation.pembayaran || []).length === 0 && <li>Belum ada percobaan pembayaran.</li>}
+              {(reservation.pembayaran || []).map((p) => (
+                <li key={p.id}>
+                  <span className="mono">{p.kode_referensi}</span>: {p.jenis_tagihan} ({p.metode_simulasi}), <strong>{p.status_pembayaran}</strong> {formatRupiah(p.jumlah)}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="no-print" style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', paddingTop: '8px' }}>
+            <button type="button" className="btn-outline-pill" onClick={() => window.print()}>
+              <Printer size={16} aria-hidden="true" />
+              <span>Cetak / Simpan PDF</span>
+            </button>
+            <a href={waUrl} target="_blank" rel="noreferrer" className="btn-dark-pill">
+              <MessageCircle size={16} aria-hidden="true" />
+              <span>Chat Admin WA</span>
+            </a>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}
+
+export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, onOpenPayment, onNotify }) {
+  const [reservations, setReservations] = useState([]);
+  const [tab, setTab] = useState('reservasi');
+  const [extendTarget, setExtendTarget] = useState(null);
+  const [extendEnd, setExtendEnd] = useState('');
+  const [reviewTarget, setReviewTarget] = useState(null);
+  const [reviewForm, setReviewForm] = useState({ rating: 5, komentar: '' });
+  const [bastTarget, setBastTarget] = useState(null);
+  const [kycForm, setKycForm] = useState({
+    no_ktp: user?.no_ktp || '',
+    no_sim: user?.no_sim || '',
+    foto_ktp_path: user?.foto_ktp_path || '/images/kyc-demo-ktp.svg',
+    foto_sim_path: user?.foto_sim_path || '/images/kyc-demo-sim.svg',
+    force_update_ktp: false,
+    force_update_sim: false
+  });
+  const [error, setError] = useState('');
+
+  const loadReservations = async () => {
+    try {
+      const res = await apiRequest('/api/reservasi/saya');
+      setReservations(res.items || []);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  useEffect(() => {
+    loadReservations();
+  }, []);
+
+  const handleCancel = async (r) => {
+    setError('');
+    try {
+      await apiRequest(`/api/reservasi/${r.id}/batal`, { method: 'POST', body: { alasan: 'Dibatalkan mandiri oleh pelanggan' } });
+      onNotify(`Reservasi ${r.kode_booking} berhasil dibatalkan.`, 'success');
+      loadReservations();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleExtend = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const res = await apiRequest(`/api/reservasi/${extendTarget.id}/perpanjangan`, {
+        method: 'POST',
+        body: { waktu_selesai_baru: localWibInputToIso(extendEnd) }
+      });
+      setExtendTarget(null);
+      onNotify('Pengajuan perpanjangan dibuat. Silakan selesaikan pembayaran simulasi.', 'success');
+      onOpenPayment(res.reservasi);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleReview = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await apiRequest(`/api/reservasi/${reviewTarget.id}/ulasan`, { method: 'POST', body: reviewForm });
+      setReviewTarget(null);
+      onNotify('Terima kasih! Ulasan terverifikasi Anda telah diterbitkan.', 'success');
+      loadReservations();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleKycSave = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await apiRequest('/api/me/kyc', { method: 'PUT', body: kycForm });
+      onNotify('Dokumen KYC berhasil dikirim ke antrean verifikasi Pengelola.', 'success');
+      onRefreshUser();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  // Compress photos client-side (max 1600px, JPEG) so uploads stay well under
+  // the 2 MB server limit and the serverless request-size limit.
+  const handleFilePick = (field, file) => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      setError('Format foto harus JPG, PNG, atau WEBP.');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      setKycForm((prev) => ({ ...prev, [field]: dataUrl }));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setError('Foto tidak dapat dibaca. Coba file lain.');
+    };
+    img.src = url;
+  };
+
+  return (
+    <main className="container section-block">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', marginBottom: '24px' }}>
+        <h1 style={{ fontSize: '1.75rem' }}>Area Pelanggan: {user.nama}</h1>
+        <div className="tabs-row" style={{ marginBottom: 0 }}>
+          <button type="button" className={`tab-btn ${tab === 'reservasi' ? 'active' : ''}`} onClick={() => setTab('reservasi')}>
+            Reservasi Saya ({reservations.length})
+          </button>
+          <button type="button" className={`tab-btn ${tab === 'profil' ? 'active' : ''}`} onClick={() => setTab('profil')}>
+            Profil & KYC Independen
+          </button>
+        </div>
+      </div>
+
+      {user.is_blacklisted && (
+        <div className="alert-banner alert-error" role="alert" style={{ marginBottom: '16px' }}>
+          <span>Akun ditangguhkan: {user.alasan_blacklist}. Anda masih dapat melihat riwayat dan melunasi tagihan denda.</span>
+        </div>
+      )}
+
+      {error && <div className="alert-banner alert-error" role="alert" style={{ marginBottom: '16px' }}>{error}</div>}
+
+      {tab === 'reservasi' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {reservations.length === 0 && (
+            <div className="panel-card">Belum ada riwayat reservasi. Cari kendaraan di beranda untuk memulai pemesanan.</div>
+          )}
+          {reservations.map((r) => {
+            const hasPendingExtend = r.perpanjangan?.some((e) => e.status_perpanjangan === 'menunggu_pembayaran');
+            const hasUnpaidFine = r.pengembalian?.status_pelunasan_tambahan === 'belum_lunas';
+            return (
+              <article key={r.id} className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px' }}>
+                  <div>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <strong className="mono" style={{ fontSize: '1.1rem' }}>{r.kode_booking}</strong>
+                      <span className={`badge ${r.is_overdue ? 'badge-red' : r.status_reservasi === 'dikonfirmasi' || r.status_reservasi === 'selesai' ? 'badge-emerald' : 'badge-amber'}`}>
+                        {r.is_overdue ? 'Terlambat (Overdue)' : STATUS_LABELS[r.status_reservasi]}
+                      </span>
+                      {hasUnpaidFine && <span className="badge badge-red">Denda Belum Lunas: {formatRupiah(r.pengembalian.total_tagihan_tambahan)}</span>}
+                    </div>
+                    <h2 style={{ fontSize: '1.2rem', marginTop: '6px' }}>{r.kendaraan?.merk} {r.kendaraan?.model} ({r.kendaraan?.plat_nomor})</h2>
+                    <p style={{ fontSize: '0.9rem', color: 'var(--color-muted-foreground)' }}>
+                      {formatWib(r.waktu_mulai)} sampai {formatWib(r.waktu_selesai)} ({r.durasi_hari} hari)
+                    </p>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontSize: '0.85rem', color: 'var(--color-muted-foreground)' }}>Total Sewa</div>
+                    <strong className="tabular-nums" style={{ fontSize: '1.25rem' }}>{formatRupiah(r.total_biaya_sewa)}</strong>
+                  </div>
+                </div>
+
+                {r.is_overdue && (
+                  <div className="alert-banner alert-error">
+                    <span>
+                      <AlertTriangle size={16} style={{ verticalAlign: 'middle', marginRight: '6px' }} aria-hidden="true" />
+                      Batas pengembalian telah lewat! Estimasi denda berjalan hingga saat ini: <strong>{formatRupiah(r.live_fine_estimate)}</strong>.
+                    </span>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                  {(r.status_reservasi === 'menunggu_pembayaran' || hasPendingExtend || hasUnpaidFine) && (
+                    <button type="button" className="btn-emerald-pill" onClick={() => onOpenPayment(r)}>
+                      <span>{hasUnpaidFine ? 'Lunasi Denda Portal' : hasPendingExtend ? 'Bayar Perpanjangan' : 'Bayar Simulasi'}</span>
+                      <span className="cta-arrow-chip" aria-hidden="true"><CreditCard size={15} /></span>
+                    </button>
+                  )}
+                  <button type="button" className="btn-outline-pill" onClick={() => onOpenPayment(r)}>
+                    <FileText size={15} aria-hidden="true" />
+                    <span>Invoice & QR</span>
+                  </button>
+                  {r.checkout && (
+                    <button type="button" className="btn-outline-pill" onClick={() => setBastTarget(r)}>
+                      <ShieldCheck size={15} aria-hidden="true" />
+                      <span>Lihat BAST</span>
+                    </button>
+                  )}
+                  {r.status_reservasi === 'sedang_disewa' && !r.is_overdue && !hasPendingExtend && (
+                    <button
+                      type="button"
+                      className="btn-dark-pill"
+                      onClick={() => {
+                        setExtendTarget(r);
+                        const nextDay = new Date(new Date(r.waktu_selesai).getTime() + 86400_000);
+                        setExtendEnd(toLocalInputWib(nextDay));
+                      }}
+                    >
+                      <CalendarClock size={15} aria-hidden="true" />
+                      <span>Ajukan Perpanjangan</span>
+                    </button>
+                  )}
+                  {['menunggu_pembayaran', 'dikonfirmasi'].includes(r.status_reservasi) && (
+                    <button type="button" className="btn-outline-pill" onClick={() => handleCancel(r)}>
+                      Batalkan Pesanan
+                    </button>
+                  )}
+                  {r.status_reservasi === 'selesai' && !r.ulasan && (
+                    <button type="button" className="btn-outline-pill" onClick={() => setReviewTarget(r)}>
+                      <Star size={15} aria-hidden="true" />
+                      <span>Beri Ulasan</span>
+                    </button>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {tab === 'profil' && (
+        <form className="panel-card" onSubmit={handleKycSave} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <UserCheck size={22} color="var(--color-accent-strong)" aria-hidden="true" />
+            <h2 style={{ fontSize: '1.25rem' }}>Verifikasi Identitas Independen (KTP & SIM)</h2>
+            <span className={`badge ${user.status_ktp === 'terverifikasi' ? 'badge-emerald' : 'badge-amber'}`}>
+              KTP: {STATUS_LABELS[user.status_ktp]}
+            </span>
+            <span className={`badge ${user.status_sim === 'terverifikasi' ? 'badge-emerald' : 'badge-amber'}`}>
+              SIM: {STATUS_LABELS[user.status_sim]}
+            </span>
+          </div>
+
+          <p style={{ fontSize: '0.92rem', color: 'var(--color-muted-foreground)' }}>
+            KTP wajib untuk semua jenis sewa. SIM wajib untuk Lepas Kunci dan opsional jika menyewa Dengan Supir. Dokumen yang telah terverifikasi dikunci aman dan pembaruan SIM tidak membatalkan verifikasi KTP Anda.
+          </p>
+
+          <div className="showcase-split">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="field-group">
+                <label htmlFor="kyc-ktp" className="field-label">Nomor KTP (NIK)</label>
+                <input
+                  id="kyc-ktp"
+                  className="input-control"
+                  value={kycForm.no_ktp}
+                  readOnly={user.status_ktp === 'terverifikasi' && !kycForm.force_update_ktp}
+                  onChange={(e) => setKycForm({ ...kycForm, no_ktp: e.target.value })}
+                />
+              </div>
+              <div className="field-group">
+                <label htmlFor="kyc-ktp-file" className="field-label">Unggah Foto KTP (Privat)</label>
+                <input
+                  id="kyc-ktp-file"
+                  type="file"
+                  accept="image/*"
+                  disabled={user.status_ktp === 'terverifikasi' && !kycForm.force_update_ktp}
+                  onChange={(e) => handleFilePick('foto_ktp_path', e.target.files?.[0])}
+                />
+              </div>
+              {user.status_ktp === 'terverifikasi' && (
+                <label style={{ fontSize: '0.86rem', display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    type="checkbox"
+                    checked={kycForm.force_update_ktp}
+                    onChange={(e) => setKycForm({ ...kycForm, force_update_ktp: e.target.checked })}
+                  />
+                  <span>Ajukan pembaruan KTP (mereset status KTP ke Menunggu Verifikasi)</span>
+                </label>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div className="field-group">
+                <label htmlFor="kyc-sim" className="field-label">Nomor SIM A / C (Wajib Lepas Kunci)</label>
+                <input
+                  id="kyc-sim"
+                  className="input-control"
+                  value={kycForm.no_sim}
+                  readOnly={user.status_sim === 'terverifikasi' && !kycForm.force_update_sim}
+                  onChange={(e) => setKycForm({ ...kycForm, no_sim: e.target.value })}
+                />
+              </div>
+              <div className="field-group">
+                <label htmlFor="kyc-sim-file" className="field-label">Unggah Foto SIM (Privat)</label>
+                <input
+                  id="kyc-sim-file"
+                  type="file"
+                  accept="image/*"
+                  disabled={user.status_sim === 'terverifikasi' && !kycForm.force_update_sim}
+                  onChange={(e) => handleFilePick('foto_sim_path', e.target.files?.[0])}
+                />
+              </div>
+              {user.status_sim === 'terverifikasi' && (
+                <label style={{ fontSize: '0.86rem', display: 'flex', gap: '8px', alignItems: 'center' }}>
+                  <input
+                    type="checkbox"
+                    checked={kycForm.force_update_sim}
+                    onChange={(e) => setKycForm({ ...kycForm, force_update_sim: e.target.checked })}
+                  />
+                  <span>Ajukan pembaruan SIM (tidak membatalkan KTP)</span>
+                </label>
+              )}
+            </div>
+          </div>
+
+          <button type="submit" className="btn-emerald-pill" style={{ alignSelf: 'flex-start' }}>
+            <span>Simpan Dokumen KYC</span>
+            <span className="cta-arrow-chip" aria-hidden="true"><Lock size={15} /></span>
+          </button>
+        </form>
+      )}
+
+      {tab === 'profil' && <ChangePasswordCard onNotify={onNotify} />}
+
+      {/* Extend Modal */}
+      {extendTarget && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Perpanjangan sewa">
+          <form className="modal-box" onSubmit={handleExtend}>
+            <h2 style={{ fontSize: '1.3rem', marginBottom: '8px' }}>Perpanjang Sewa {extendTarget.kode_booking}</h2>
+            <p style={{ color: 'var(--color-muted-foreground)', marginBottom: '16px', fontSize: '0.92rem' }}>
+              Jadwal kembali saat ini: {formatWib(extendTarget.waktu_selesai)}. Sistem mengecek bentrok dengan penyewa dan jadwal perawatan berikutnya.
+            </p>
+            <div className="field-group" style={{ marginBottom: '20px' }}>
+              <label htmlFor="ext-end" className="field-label">Waktu Selesai Baru (WIB)</label>
+              <input id="ext-end" type="datetime-local" className="input-control" value={extendEnd} onChange={(e) => setExtendEnd(e.target.value)} required />
+            </div>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button type="button" className="btn-outline-pill" onClick={() => setExtendTarget(null)}>Tutup</button>
+              <button type="submit" className="btn-emerald-pill">
+                <span>Cek & Lanjut Bayar</span>
+                <span className="cta-arrow-chip" aria-hidden="true"><ArrowRight size={15} /></span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Review Modal */}
+      {reviewTarget && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Beri ulasan">
+          <form className="modal-box" onSubmit={handleReview}>
+            <h2 style={{ fontSize: '1.3rem', marginBottom: '12px' }}>Ulasan untuk {reviewTarget.kendaraan?.merk} {reviewTarget.kendaraan?.model}</h2>
+            <div className="field-group" style={{ marginBottom: '12px' }}>
+              <label htmlFor="rev-rating" className="field-label">Rating (1 sampai 5)</label>
+              <select id="rev-rating" className="select-control" value={reviewForm.rating} onChange={(e) => setReviewForm({ ...reviewForm, rating: Number(e.target.value) })}>
+                <option value={5}>5: Sangat Memuaskan</option>
+                <option value={4}>4: Baik</option>
+                <option value={3}>3: Cukup</option>
+                <option value={2}>2: Kurang</option>
+                <option value={1}>1: Buruk</option>
+              </select>
+            </div>
+            <div className="field-group" style={{ marginBottom: '18px' }}>
+              <label htmlFor="rev-comment" className="field-label">Komentar</label>
+              <textarea id="rev-comment" rows={3} className="input-control" value={reviewForm.komentar} onChange={(e) => setReviewForm({ ...reviewForm, komentar: e.target.value })} placeholder="Bagikan pengalaman kondisi kendaraan dan pelayanan..." />
+            </div>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button type="button" className="btn-outline-pill" onClick={() => setReviewTarget(null)}>Batal</button>
+              <button type="submit" className="btn-emerald-pill">
+                <span>Kirim Ulasan</span>
+                <span className="cta-arrow-chip" aria-hidden="true"><ArrowRight size={15} /></span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* BAST Digital Modal */}
+      {bastTarget && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Berita Acara Serah Terima">
+          <div className="modal-box">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '1.3rem' }}>Berita Acara Serah Terima (BAST)</h2>
+                <p className="mono" style={{ color: 'var(--color-muted-foreground)' }}>{bastTarget.kode_booking}</p>
+              </div>
+              <QrCodeSvg value={`BAST:${bastTarget.kode_booking}`} size={84} />
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.94rem', marginBottom: '20px' }}>
+              <div><strong>Kendaraan:</strong> {bastTarget.kendaraan?.merk} {bastTarget.kendaraan?.model} ({bastTarget.kendaraan?.plat_nomor})</div>
+              <div><strong>Waktu Ambil Aktual:</strong> {formatWib(bastTarget.checkout.waktu_ambil_aktual)}</div>
+              <div><strong>Odometer Awal:</strong> {bastTarget.checkout.odometer_awal.toLocaleString('id-ID')} km</div>
+              <div><strong>Level BBM Awal:</strong> {bastTarget.checkout.level_bbm_awal}</div>
+              <div><strong>Catatan Kondisi Awal:</strong> {bastTarget.checkout.kondisi_awal}</div>
+              <div><strong>Batas Kembali Kontrak:</strong> {formatWib(bastTarget.waktu_selesai)}</div>
+            </div>
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button type="button" className="btn-outline-pill" onClick={() => window.print()}>Cetak BAST</button>
+              <button type="button" className="btn-dark-pill" onClick={() => setBastTarget(null)}>Tutup</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+// Ubah password: menaikkan token_version sehingga sesi lain otomatis keluar.
+function ChangePasswordCard({ onNotify }) {
+  const [form, setForm] = useState({ password_lama: '', password_baru: '', konfirmasi: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (form.password_baru !== form.konfirmasi) {
+      setError('Konfirmasi password baru tidak sama.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await apiRequest('/api/me/password', {
+        method: 'PUT',
+        body: { password_lama: form.password_lama, password_baru: form.password_baru }
+      });
+      setForm({ password_lama: '', password_baru: '', konfirmasi: '' });
+      onNotify(res.message, 'success');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form className="panel-card reveal-up" onSubmit={submit} style={{ marginTop: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <h2 style={{ fontSize: '1.2rem' }}>Keamanan Akun: Ubah Password</h2>
+      {error && (
+        <div className="alert-banner alert-error" role="alert"><span>{error}</span></div>
+      )}
+      <div className="form-grid-3">
+        <div className="field-group">
+          <label htmlFor="pw-lama" className="field-label">Password Lama</label>
+          <input id="pw-lama" type="password" autoComplete="current-password" className="input-control" value={form.password_lama} onChange={(e) => setForm({ ...form, password_lama: e.target.value })} required />
+        </div>
+        <div className="field-group">
+          <label htmlFor="pw-baru" className="field-label">Password Baru (min 8)</label>
+          <input id="pw-baru" type="password" autoComplete="new-password" minLength={8} className="input-control" value={form.password_baru} onChange={(e) => setForm({ ...form, password_baru: e.target.value })} required />
+        </div>
+        <div className="field-group">
+          <label htmlFor="pw-konf" className="field-label">Ulangi Password Baru</label>
+          <input id="pw-konf" type="password" autoComplete="new-password" minLength={8} className="input-control" value={form.konfirmasi} onChange={(e) => setForm({ ...form, konfirmasi: e.target.value })} required />
+        </div>
+      </div>
+      <button type="submit" className="btn-dark-pill" style={{ alignSelf: 'flex-start' }} disabled={saving}>
+        {saving ? 'Menyimpan...' : 'Simpan Password Baru'}
+      </button>
+    </form>
+  );
+}
