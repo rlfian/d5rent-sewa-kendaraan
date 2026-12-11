@@ -20,11 +20,17 @@ try {
   await page.getByRole('button', { name: /Reservasi Saya/ }).waitFor();
   step('demo login');
 
-  const fineBtn = page.getByRole('button', { name: 'Lunasi Denda Portal' }).first();
-  if (await fineBtn.count()) {
+  await page.getByText(/D5-\d{4}-\d{4}/).first().waitFor({ timeout: 30000 });
+  for (let i = 0; i < 5; i += 1) {
+    const fineBtn = page.getByRole('button', { name: 'Lunasi Denda Portal' }).first();
+    if (!(await fineBtn.count())) break;
     await fineBtn.click();
     await page.getByRole('button', { name: 'Simulasi Bayar Berhasil' }).click();
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(2500);
+    await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+    await page.locator('.nav-menu-toggle').click();
+    await page.getByRole('button', { name: /Reservasi & KYC/ }).click();
+    await page.getByText(/D5-\d{4}-\d{4}/).first().waitFor({ timeout: 30000 });
     step('outstanding fine paid');
   }
 

@@ -115,7 +115,7 @@ try {
 
     // Customer flow
     await page.getByRole('button', { name: 'Demo Verified: Budi' }).click();
-    await page.waitForTimeout(1500);
+    await page.getByRole('button', { name: /Reservasi Saya/ }).waitFor({ timeout: 30000 });
     await shot(page, vp, '04-customer-reservasi');
     await clickText(page, 'Profil & KYC');
     await shot(page, vp, '05-customer-profil');
@@ -129,6 +129,7 @@ try {
     await ctx.clearCookies();
     await page.evaluate(() => localStorage.clear());
     await loginAs(page, 'Demo Admin Utama');
+    await page.locator('.admin-tab-btn').first().waitFor({ timeout: 30000 }).catch(() => {});
     const tabBtns = page.locator('.admin-tab-btn');
     const n = await tabBtns.count();
     if (n === 0) report.push({ label: `${vp.name}/admin`, missing: true });
