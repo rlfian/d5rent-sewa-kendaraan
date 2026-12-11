@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS users (
   diverifikasi_pada TIMESTAMPTZ,
   reset_token_hash TEXT,
   reset_token_expires_at TIMESTAMPTZ,
+  wajib_ganti_password BOOLEAN NOT NULL DEFAULT FALSE,
   deleted_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -220,7 +221,7 @@ CREATE TABLE IF NOT EXISTS pembayaran (
   reservasi_id BIGINT NOT NULL REFERENCES reservasi(id),
   perpanjangan_id BIGINT REFERENCES perpanjangan_sewa(id),
   jenis_tagihan VARCHAR(30) NOT NULL CHECK (jenis_tagihan IN ('sewa_awal', 'perpanjangan_sewa', 'denda_pengembalian', 'refund_pembatalan', 'refund_penyesuaian')),
-  metode_simulasi VARCHAR(30) NOT NULL CHECK (metode_simulasi IN ('qris', 'virtual_account', 'transfer_bank', 'tunai_simulasi', 'simulasi_refund')),
+  metode_simulasi VARCHAR(30) NOT NULL CONSTRAINT pembayaran_metode_simulasi_check CHECK (metode_simulasi IN ('qris', 'virtual_account', 'transfer_bank', 'tunai_simulasi', 'simulasi_refund', 'midtrans')),
   jumlah NUMERIC(12,2) NOT NULL CHECK (jumlah >= 0),
   status_pembayaran VARCHAR(20) NOT NULL CHECK (status_pembayaran IN ('pending', 'lunas', 'gagal')),
   kode_referensi VARCHAR(80) NOT NULL UNIQUE,
@@ -325,3 +326,8 @@ DO $$ BEGIN
     EXECUTE 'REVOKE ALL ON ALL TABLES IN SCHEMA d5rent FROM anon, authenticated';
   END IF;
 END $$;
+
+-- Upgrades for a database created by an older version (idempotent): npm run db:migrate
+ALTER TABLE users ADD COLUMN IF NOT EXISTS wajib_ganti_password BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE pembayaran DROP CONSTRAINT IF EXISTS pembayaran_metode_simulasi_check;
+ALTER TABLE pembayaran ADD CONSTRAINT pembayaran_metode_simulasi_check CHECK (metode_simulasi IN ('qris', 'virtual_account', 'transfer_bank', 'tunai_simulasi', 'simulasi_refund', 'midtrans'));

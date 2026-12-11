@@ -30,7 +30,38 @@ export function normalizePhone(raw) {
   return `62${digits}`;
 }
 
+// Demo data (sample customers, bookings, reviews) is seeded only outside
+// production, or when SEED_DEMO_DATA=true. Production starts clean: catalog,
+// settings and one admin who must change the initial password on first login.
+export function isDemoMode() {
+  if (process.env.SEED_DEMO_DATA) return process.env.SEED_DEMO_DATA === 'true';
+  return process.env.NODE_ENV !== 'production' && process.env.VERCEL_ENV !== 'production';
+}
+
 export function buildSeedData() {
+  const data = buildFullSeedData();
+  if (isDemoMode()) {
+    data.pengaturan_sistem.mode_demo = true;
+    return data;
+  }
+  const admin = data.users.find((u) => u.id === 1);
+  const envPassword = process.env.SEED_ADMIN_PASSWORD;
+  Object.assign(admin, {
+    password_hash: hashPassword(envPassword || 'Admin123!'),
+    wajib_ganti_password: !envPassword,
+    no_ktp: null, no_sim: null, foto_ktp_path: null, foto_sim_path: null,
+    status_ktp: 'belum_lengkap', status_sim: 'belum_lengkap', catatan_kyc: null
+  });
+  data.pengaturan_sistem.mode_demo = false;
+  data.users = [admin];
+  for (const t of ['reservasi', 'perpanjangan_sewa', 'pembayaran', 'checkout_kendaraan', 'pengembalian', 'ulasan', 'notifikasi']) data[t] = [];
+  data.audit_logs = data.audit_logs.filter((a) => a.aksi === 'INIT_SYSTEM_SEED');
+  data.jadwal_perawatan = [];
+  data.kendaraan = data.kendaraan.map((v) => ({ ...v, status_armada: 'tersedia' }));
+  return data;
+}
+
+function buildFullSeedData() {
   const now = Date.now();
   const h = (hrs) => new Date(now + hrs * 3600_000).toISOString();
   const d = (days) => new Date(now + days * 86400_000).toISOString().slice(0, 10);
