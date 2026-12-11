@@ -39,9 +39,12 @@ async function login(email, password) {
   return { r, cookie: cookieFrom(r) };
 }
 
-const iso = (msFromNow) => new Date(Date.now() + msFromNow).toISOString();
 const H = 3600_000;
 const D = 24 * H;
+// Future slots get a per-run random shift so repeated runs against the same
+// database never collide with bookings left by an earlier run.
+const SHIFT = (Math.floor(Math.random() * 40) + 1) * 100 * D;
+const iso = (msFromNow) => new Date(Date.now() + msFromNow + (msFromNow >= D ? SHIFT : 0)).toISOString();
 const uniq = Date.now().toString(36);
 
 async function registerCustomer(tag) {
