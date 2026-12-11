@@ -14,6 +14,7 @@ import {
 import LandingPage from './components/LandingPage';
 import {
   AuthView,
+  ChangePasswordCard,
   CheckoutView,
   CustomerHistoryAndProfileView,
   PaymentAndInvoiceView
@@ -361,7 +362,17 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Route View */}
+      {/* Accounts still on their initial password must change it first. */}
+      {user?.wajib_ganti_password ? (
+        <main className="container section-block" style={{ maxWidth: '760px' }}>
+          <ChangePasswordCard
+            onNotify={addToast}
+            onDone={refreshUser}
+            title="Ganti Password Awal (Wajib)"
+            intro="Akun ini masih memakai password bawaan yang tercantum di dokumentasi publik. Buat password baru (minimal 8 karakter) sebelum memakai portal."
+          />
+        </main>
+      ) : (
       <div key={view} className="view-enter">
       {view === 'landing' && (
         <LandingPage
@@ -387,6 +398,7 @@ export default function App() {
           onChangeMode={setAuthMode}
           onNotify={addToast}
           resetParams={resetParams}
+          showDemo={Boolean(bootstrap?.pengaturan?.mode_demo)}
           onSuccess={(res) => {
             const loggedUser = res.user || res;
             setToken(res.token || '1');
@@ -476,6 +488,7 @@ export default function App() {
       )}
 
       </div>
+      )}
 
       {/* Footer */}
       <footer className="site-footer no-print">

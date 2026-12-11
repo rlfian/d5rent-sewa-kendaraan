@@ -24,20 +24,38 @@ Schema dibuat otomatis pada request pertama dan data demo di-seed bila tabel kos
 
 ## QA otomatis
 ```bash
-QA_BASE=http://localhost:3000 node scripts/qa-api.js
+npm run qa:api          # 71 skenario API (double-booking paralel, idempotensi, KYC, denda, RBAC, brute-force)
+npm run qa:e2e          # alur sewa lengkap di ukuran HP (browser Chrome headless)
+npm run qa:responsive   # screenshot + cek overflow/target sentuh di 360, 390, 768, 1024, 1440 px
+node scripts/qa-midtrans.mjs        # 19 skenario Midtrans terhadap mock lokal (lihat header file)
+node scripts/qa-production-mode.mjs # database baru mode produksi (SEED_DEMO_DATA=false)
 ```
-Mencakup 69 skenario dari matriks QA PRD: double-booking paralel, idempotensi pembayaran, KYC, denda, blacklist, reset password, dan RBAC.
+Set `QA_BASE` untuk menguji server lain. `qa:api` lokal sengaja memicu batas login gagal (IP terkunci 15 menit; restart server).
 
-## Akun demo
-| Peran | Email | Password |
+## Mode demo vs produksi
+- **Lokal / `SEED_DEMO_DATA=true`**: database baru diisi data contoh (pelanggan, reservasi, ulasan) dan tombol akun demo tampil di halaman login.
+- **Produksi (Vercel, default)**: database baru hanya berisi katalog armada, pengaturan, dan satu akun Pengelola `admin@d5rent.id`.
+  Password awalnya `Admin123!` (atau nilai `SEED_ADMIN_PASSWORD` bila diisi) dan **wajib diganti saat login pertama**; seluruh portal admin terkunci sampai password diganti.
+
+| Peran (mode demo) | Email | Password |
 |---|---|---|
 | Pengelola | admin@d5rent.id | Admin123! |
 | Pelanggan (terverifikasi) | budi@contoh.id | Budi123! |
 | Pelanggan (menunggu KYC) | siti@contoh.id | Siti123! |
 
-> Akun demo hanya untuk pengujian. Ganti password admin sebelum dipakai sungguhan.
+## Pembayaran (Midtrans)
+Tanpa konfigurasi, aplikasi memakai simulasi pembayaran. Untuk pembayaran sungguhan (QRIS, VA bank, e-wallet, kartu):
+1. Daftar di dashboard Midtrans, buka **Settings → Access Keys** (mulai dari mode Sandbox).
+2. Di Vercel → Project → Settings → Environment Variables, isi:
+   - `MIDTRANS_SERVER_KEY` (rahasia), `MIDTRANS_CLIENT_KEY`
+   - `MIDTRANS_IS_PRODUCTION` = `true` hanya setelah akun Midtrans production disetujui.
+3. Di Midtrans → **Settings → Payment → Notification URL** isi `https://<domain>/api/pembayaran/midtrans/notifikasi`.
+4. Redeploy. Saat key aktif, simulasi pembayaran otomatis dimatikan untuk pelanggan.
+
+Keamanan: signature notifikasi diverifikasi (SHA-512 + server key), nominal dicocokkan dengan tagihan, status dikonfirmasi ulang ke API Midtrans, dan pembayaran yang masuk setelah tagihan kedaluwarsa ditandai **perlu refund** untuk Admin.
 
 ## Deploy (Vercel + Supabase)
 1. Import repo ini ke Vercel.
-2. Hubungkan integrasi Supabase agar `POSTGRES_URL` dan `SUPABASE_JWT_SECRET` terisi otomatis.
-3. Deploy; cek `/api/health`.
+2. Isi `DATABASE_URL` (Supabase transaction pooler); `D5_SECRET` opsional.
+3. Deploy; cek `/api/health`. Skema `d5rent` dan data awal dibuat otomatis pada request pertama.
+4. Login sebagai Pengelola dan ganti password awal.

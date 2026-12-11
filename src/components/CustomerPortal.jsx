@@ -24,7 +24,7 @@ import {
 } from '../utils/format';
 import QrCodeSvg from './QrCodeSvg';
 
-export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams = null }) {
+export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams = null, showDemo = false }) {
   const [form, setForm] = useState({ nama: '', email: resetParams?.email || '', password: '', no_hp: '', new_password: '' });
   const hasResetToken = Boolean(resetParams?.token);
   const [error, setError] = useState('');
@@ -156,6 +156,7 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
           </button>
         </form>
 
+        {showDemo && (
         <div style={{ marginTop: '24px', paddingTop: '18px', borderTop: '1px solid var(--color-border)' }}>
           <p style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '10px', color: 'var(--color-muted-foreground)' }}>
             Akun Uji Cepat (Siap Demo Online):
@@ -172,6 +173,7 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
             </button>
           </div>
         </div>
+        )}
       </div>
     </main>
   );
@@ -385,7 +387,31 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
   );
 }
 
+// Loads Midtrans snap.js once per page.
+let snapLoader = null;
+function loadSnap(src, clientKey) {
+  if (window.snap) return Promise.resolve(window.snap);
+  if (!snapLoader) {
+    snapLoader = new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src;
+      el.setAttribute('data-client-key', clientKey);
+      el.onload = () => resolve(window.snap);
+      el.onerror = () => {
+        snapLoader = null;
+        reject(new Error('Gagal memuat halaman pembayaran Midtrans. Periksa koneksi internet.'));
+      };
+      document.head.appendChild(el);
+    });
+  }
+  return snapLoader;
+}
+
 export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBack }) {
+  const payCfg = bootstrap?.pembayaran || { mode: 'simulasi' };
+  const isGateway = payCfg.mode === 'midtrans';
+  const [orderId, setOrderId] = useState('');
+  const [info, setInfo] = useState('');
   const [metode, setMetode] = useState('qris');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -429,6 +455,52 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
     }
   };
 
+  const checkStatus = async (id = orderId, { quiet = false } = {}) => {
+    if (!id) return;
+    setLoading(true);
+    try {
+      const res = await apiRequest('/api/pembayaran/midtrans/cek', { method: 'POST', body: { order_id: id } });
+      if (res.state === 'lunas' && res.reservasi) {
+        setInfo('');
+        onUpdated(res.reservasi);
+      } else if (res.state === 'perlu_refund') {
+        setInfo('Pembayaran diterima, tetapi tagihan sudah tidak berlaku. Admin akan memproses refund; hubungi Admin via WhatsApp.');
+      } else if (res.state === 'gagal') {
+        setInfo('Pembayaran gagal atau dibatalkan. Silakan coba lagi.');
+      } else if (!quiet) {
+        setInfo('Pembayaran belum diterima. Jika memilih Virtual Account/transfer, selesaikan pembayaran lalu tekan Cek Status.');
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const payWithMidtrans = async () => {
+    setError('');
+    setInfo('');
+    setLoading(true);
+    try {
+      const res = await apiRequest('/api/pembayaran/midtrans/token', {
+        method: 'POST',
+        body: { reservasi_id: reservation.id, jenis_tagihan: jenisTagihan, perpanjangan_id: pendingExt ? pendingExt.id : null }
+      });
+      setOrderId(res.order_id);
+      const snap = await loadSnap(payCfg.snap_js, payCfg.client_key);
+      setLoading(false);
+      snap.pay(res.token, {
+        onSuccess: () => checkStatus(res.order_id),
+        onPending: () => checkStatus(res.order_id),
+        onError: () => setInfo('Pembayaran gagal diproses Midtrans. Silakan coba lagi.'),
+        onClose: () => checkStatus(res.order_id, { quiet: true })
+      });
+    } catch (err) {
+      setError(err.message);
+      setLoading(false);
+    }
+  };
+
   const waUrl = buildWaLink(
     bootstrap?.pengaturan?.no_wa_admin,
     `Halo Admin D5Rent, saya ingin konfirmasi reservasi kode ${reservation.kode_booking} untuk unit ${reservation.kendaraan?.merk} ${reservation.kendaraan?.model}.`
@@ -437,7 +509,7 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
   return (
     <main className="container section-block">
       <div className="no-print" style={{ marginBottom: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <h1 style={{ fontSize: '1.75rem' }}>Pembayaran Simulasi & Invoice Digital</h1>
+        <h1 style={{ fontSize: '1.75rem' }}>{isGateway ? 'Pembayaran & Invoice Digital' : 'Pembayaran Simulasi & Invoice Digital'}</h1>
         <button type="button" className="btn-outline-pill" onClick={onBack}>Kembali ke Riwayat</button>
       </div>
 
@@ -447,7 +519,7 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
         {isWaitingPay && (
           <section className="panel-card no-print" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: '1.25rem' }}>Simulator Pembayaran ({jenisTagihan.replace('_', ' ')})</h2>
+              <h2 style={{ fontSize: '1.25rem' }}>{isGateway ? 'Pembayaran' : 'Simulator Pembayaran'} ({jenisTagihan.replace('_', ' ')})</h2>
               {!unpaidFine && <span className="badge badge-amber tabular-nums">Batas Waktu {remLabel}</span>}
             </div>
 
@@ -458,28 +530,48 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
               </div>
             </div>
 
-            <div className="field-group">
-              <label htmlFor="sim-metode" className="field-label">Pilih Metode Simulasi</label>
-              <select id="sim-metode" className="select-control" value={metode} onChange={(e) => setMetode(e.target.value)}>
-                <option value="qris">QRIS Instan</option>
-                <option value="virtual_account">Virtual Account Bank</option>
-                <option value="transfer_bank">Transfer Bank Manual</option>
-              </select>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <button type="button" className="btn-emerald-pill" disabled={loading} onClick={() => simulate('lunas')}>
-                <span>Simulasi Bayar Berhasil</span>
-              </button>
-              <button type="button" className="btn-outline-pill" disabled={loading} onClick={() => simulate('gagal')}>
-                Simulasi Bayar Gagal
-              </button>
-              {jenisTagihan === 'sewa_awal' && (
-                <button type="button" className="btn-danger-pill" disabled={loading} onClick={() => simulate('expired')}>
-                  Simulasi Kedaluwarsa
+            {isGateway ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {info && <div className="alert-banner alert-warning" role="status"><span>{info}</span></div>}
+                <button type="button" className="btn-emerald-pill" disabled={loading || (!unpaidFine && remSec === 0)} onClick={payWithMidtrans}>
+                  <span>{loading ? 'Memproses...' : 'Bayar Sekarang'}</span>
                 </button>
-              )}
-            </div>
+                {orderId && (
+                  <button type="button" className="btn-outline-pill" disabled={loading} onClick={() => checkStatus()}>
+                    Cek Status Pembayaran
+                  </button>
+                )}
+                <p className="muted-sm">
+                  QRIS, Virtual Account bank, GoPay/ShopeePay, dan kartu diproses aman oleh Midtrans
+                  {payCfg.is_production ? '.' : ' (mode sandbox: gunakan data uji Midtrans, tidak ada uang sungguhan).'}
+                </p>
+              </div>
+            ) : (
+              <>
+            <div className="field-group">
+                  <label htmlFor="sim-metode" className="field-label">Pilih Metode Simulasi</label>
+                  <select id="sim-metode" className="select-control" value={metode} onChange={(e) => setMetode(e.target.value)}>
+                    <option value="qris">QRIS Instan</option>
+                    <option value="virtual_account">Virtual Account Bank</option>
+                    <option value="transfer_bank">Transfer Bank Manual</option>
+                  </select>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <button type="button" className="btn-emerald-pill" disabled={loading} onClick={() => simulate('lunas')}>
+                    <span>Simulasi Bayar Berhasil</span>
+                  </button>
+                  <button type="button" className="btn-outline-pill" disabled={loading} onClick={() => simulate('gagal')}>
+                    Simulasi Bayar Gagal
+                  </button>
+                  {jenisTagihan === 'sewa_awal' && (
+                    <button type="button" className="btn-danger-pill" disabled={loading} onClick={() => simulate('expired')}>
+                      Simulasi Kedaluwarsa
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </section>
         )}
 
@@ -709,7 +801,7 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
                   {(r.status_reservasi === 'menunggu_pembayaran' || hasPendingExtend || hasUnpaidFine) && (
                     <button type="button" className="btn-emerald-pill" onClick={() => onOpenPayment(r)}>
-                      <span>{hasUnpaidFine ? 'Lunasi Denda Portal' : hasPendingExtend ? 'Bayar Perpanjangan' : 'Bayar Simulasi'}</span>
+                      <span>{hasUnpaidFine ? 'Lunasi Denda Portal' : hasPendingExtend ? 'Bayar Perpanjangan' : 'Bayar Sekarang'}</span>
                     </button>
                   )}
                   <button type="button" className="btn-outline-pill" onClick={() => onOpenPayment(r)}>
@@ -929,7 +1021,7 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
 }
 
 // Ubah password: menaikkan token_version sehingga sesi lain otomatis keluar.
-function ChangePasswordCard({ onNotify }) {
+export function ChangePasswordCard({ onNotify, onDone, title = 'Keamanan Akun: Ubah Password', intro = null }) {
   const [form, setForm] = useState({ password_lama: '', password_baru: '', konfirmasi: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -949,6 +1041,7 @@ function ChangePasswordCard({ onNotify }) {
       });
       setForm({ password_lama: '', password_baru: '', konfirmasi: '' });
       onNotify(res.message, 'success');
+      if (onDone) await onDone();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -958,7 +1051,8 @@ function ChangePasswordCard({ onNotify }) {
 
   return (
     <form className="panel-card reveal-up" onSubmit={submit} style={{ marginTop: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-      <h2 style={{ fontSize: '1.2rem' }}>Keamanan Akun: Ubah Password</h2>
+      <h2 style={{ fontSize: '1.2rem' }}>{title}</h2>
+      {intro && <p className="muted-sm">{intro}</p>}
       {error && (
         <div className="alert-banner alert-error" role="alert"><span>{error}</span></div>
       )}
