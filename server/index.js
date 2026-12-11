@@ -236,6 +236,22 @@ function limiter(name, limit, windowMs) {
   };
 }
 
+// Counts only failed attempts (4xx except 429), so many legitimate logins from
+// one shared network (campus Wi-Fi, carrier NAT) are never locked out.
+function failLimiter(name, limit, windowMs) {
+  return (req, res, next) => {
+    const key = `${name}|${clientIp(req)}`;
+    const b = rateBuckets.get(key);
+    if (b && Date.now() <= b.reset && b.count >= limit) {
+      return apiError(res, 429, 'RATE_LIMITED', 'Terlalu banyak percobaan gagal. Coba lagi beberapa menit lagi.');
+    }
+    res.on('finish', () => {
+      if (res.statusCode >= 400 && res.statusCode < 500 && res.statusCode !== 429) rateLimit(key, limit, windowMs);
+    });
+    next();
+  };
+}
+
 function signFilePath(p) {
   if (!p || !String(p).startsWith('/api/files/privat/')) return p;
   const exp = Date.now() + 30 * 60_000;
@@ -528,7 +544,7 @@ app.post('/api/auth/register', limiter('register', 10, 60 * 60_000), async (req,
   });
 });
 
-app.post('/api/auth/login', limiter('login', 10, 15 * 60_000), (req, res) => withDbLock(res, (db) => {
+app.post('/api/auth/login', failLimiter('login', 10, 15 * 60_000), (req, res) => withDbLock(res, (db) => {
   const { email, password } = req.body || {};
   const cleanEmail = String(email || '').trim().toLowerCase();
   const user = db.users.find((u) => u.email.toLowerCase() === cleanEmail && !u.deleted_at);

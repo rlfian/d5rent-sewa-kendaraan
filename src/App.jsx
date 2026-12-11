@@ -1,16 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowUpRight,
   Bell,
   Calendar,
   Car,
   LogOut,
+  Menu,
   MessageCircle,
   Scale,
   ShieldCheck,
   UserCheck,
   X
-} from 'lucide-react';
+} from './components/Icons';
 import LandingPage from './components/LandingPage';
 import {
   AuthView,
@@ -31,6 +31,8 @@ import {
 
 export default function App() {
   const [view, setView] = useState('landing');
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => setMenuOpen(false), [view]);
   const [authMode, setAuthMode] = useState('login');
   // Deep links: /reset-password?email=&token= (tautan dari Pengelola) and
   // /admin/reservasi?search=<kode_booking> (QR pada invoice/BAST).
@@ -252,7 +254,24 @@ export default function App() {
             <span>{rentalCfg.nama_rental || 'D5Rent'}</span>
           </a>
 
-          <nav className="nav-links" aria-label="Navigasi Utama">
+          <button
+            type="button"
+            className="icon-btn-dark nav-menu-toggle"
+            aria-label={menuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+            aria-expanded={menuOpen}
+            aria-controls="main-nav"
+            onClick={() => setMenuOpen((o) => !o)}
+          >
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            <span className="nav-menu-label">Menu</span>
+          </button>
+
+          <nav
+            id="main-nav"
+            className={`nav-links ${menuOpen ? 'is-open' : ''}`}
+            aria-label="Navigasi Utama"
+            onClick={(e) => { if (e.target.closest('button')) setMenuOpen(false); }}
+          >
             <button
               type="button"
               className={`nav-link-item ${view === 'landing' ? 'active' : ''}`}
@@ -290,6 +309,12 @@ export default function App() {
                 Portal Admin
               </button>
             )}
+            {user && (
+              <button type="button" className="nav-link-item nav-mobile-only" onClick={handleLogout}>
+                <LogOut size={18} />
+                Keluar ({user.nama.split(' ')[0]})
+              </button>
+            )}
           </nav>
 
           <div className="nav-actions">
@@ -306,15 +331,14 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  className="btn-emerald-pill"
+                  className="btn-emerald-pill nav-account"
                   onClick={() => setView(user.role === 'pengelola' ? 'admin' : 'reservasi')}
                 >
                   <span>{user.nama.split(' ').slice(0, 2).join(' ')}</span>
-                  <span className="cta-arrow-chip" aria-hidden="true"><ArrowUpRight size={16} /></span>
                 </button>
                 <button
                   type="button"
-                  className="icon-btn-dark"
+                  className="icon-btn-dark nav-logout"
                   aria-label="Keluar dari akun"
                   onClick={handleLogout}
                 >
@@ -331,7 +355,6 @@ export default function App() {
                 }}
               >
                 <span>Masuk / Daftar</span>
-                <span className="cta-arrow-chip" aria-hidden="true"><ArrowUpRight size={16} /></span>
               </button>
             )}
           </div>

@@ -17,7 +17,7 @@ import {
   Users,
   Wrench,
   X
-} from 'lucide-react';
+} from './Icons';
 import { apiRequest } from '../utils/api';
 import {
   buildWaLink,
@@ -62,6 +62,12 @@ function labelFor(status) {
 
 export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpenReservation, onNotify, initialSearch = '' }) {
   const [activeTab, setActiveTab] = useState(initialSearch ? 'reservasi' : 'dashboard');
+  // Keep the active tab visible when the tab bar scrolls sideways on small screens.
+  useEffect(() => {
+    const el = document.querySelector('.admin-tab-btn.active');
+    const bar = el?.parentElement;
+    if (el && bar && bar.scrollWidth > bar.clientWidth) bar.scrollTo({ left: el.getBoundingClientRect().left - bar.getBoundingClientRect().left + bar.scrollLeft - 16, behavior: 'smooth' });
+  }, [activeTab]);
   const [loading, setLoading] = useState(false);
 
   // State per domain
@@ -1357,7 +1363,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                       <td>
                         <strong>{p.nama}</strong>
                         <div className="muted-sm">{p.email}</div>
-                        <a href={buildWaLink(p.no_hp, `Halo ${p.nama}, admin D5Rent menghubungi terkait verifikasi akun Anda.`)} target="_blank" rel="noreferrer" className="muted-sm">
+                        <a href={buildWaLink(p.no_hp, `Halo ${p.nama}, admin D5Rent menghubungi terkait verifikasi akun Anda.`)} target="_blank" rel="noreferrer" className="muted-sm wa-link">
                           WA: {p.no_hp}
                         </a>
                       </td>

@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   Star,
   UserCheck
-} from 'lucide-react';
+} from './Icons';
 import { apiRequest } from '../utils/api';
 import {
   buildWaLink,
@@ -153,7 +153,6 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
 
           <button type="submit" className="btn-emerald-pill" disabled={loading}>
             <span>{loading ? 'Memproses...' : mode === 'login' ? 'Masuk Sekarang' : mode === 'register' ? 'Buat Akun Pelanggan' : hasResetToken ? 'Simpan Password Baru' : 'Minta Tautan Atur Password'}</span>
-            <span className="cta-arrow-chip" aria-hidden="true"><ArrowRight size={16} /></span>
           </button>
         </form>
 
@@ -321,6 +320,8 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
               <span>{error}</span>
               {['UNPAID_FINE_EXISTS', 'UNPAID_FINE', 'MAX_PENDING', 'MAX_PENDING_EXCEEDED', 'HOARDING_LIMIT'].includes(errorCode) || /tagihan|menunggu pembayaran/i.test(error) ? (
                 <button type="button" className="btn-outline-pill" onClick={onGoProfile}>Lihat Reservasi Saya</button>
+              ) : errorCode === 'SCHEDULE_CONFLICT' || /bertabrakan|bentrok/i.test(error) ? (
+                <button type="button" className="btn-outline-pill" onClick={onBack}>Pilih Unit Lain</button>
               ) : TIME_ERRORS.includes(errorCode) || /waktu|tanggal|durasi|jadwal/i.test(error) ? (
                 <button type="button" className="btn-outline-pill" onClick={resetNow}>Reset ke Sekarang</button>
               ) : null}
@@ -329,7 +330,6 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
 
           <button type="submit" className="btn-emerald-pill" disabled={submitting || !estimate}>
             <span>{submitting ? 'Mengunci Unit & Membuat Reservasi...' : 'Buat Reservasi & Kunci Unit 30 Menit'}</span>
-            <span className="cta-arrow-chip" aria-hidden="true"><ArrowRight size={16} /></span>
           </button>
         </form>
 
@@ -470,7 +470,6 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <button type="button" className="btn-emerald-pill" disabled={loading} onClick={() => simulate('lunas')}>
                 <span>Simulasi Bayar Berhasil</span>
-                <span className="cta-arrow-chip" aria-hidden="true"><CheckCircle2 size={16} /></span>
               </button>
               <button type="button" className="btn-outline-pill" disabled={loading} onClick={() => simulate('gagal')}>
                 Simulasi Bayar Gagal
@@ -692,7 +691,7 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
                       {formatWib(r.waktu_mulai)} sampai {formatWib(r.waktu_selesai)} ({r.durasi_hari} hari)
                     </p>
                   </div>
-                  <div style={{ textAlign: 'right' }}>
+                  <div className="price-block">
                     <div style={{ fontSize: '0.85rem', color: 'var(--color-muted-foreground)' }}>Total Sewa</div>
                     <strong className="tabular-nums" style={{ fontSize: '1.25rem' }}>{formatRupiah(r.total_biaya_sewa)}</strong>
                   </div>
@@ -711,7 +710,6 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
                   {(r.status_reservasi === 'menunggu_pembayaran' || hasPendingExtend || hasUnpaidFine) && (
                     <button type="button" className="btn-emerald-pill" onClick={() => onOpenPayment(r)}>
                       <span>{hasUnpaidFine ? 'Lunasi Denda Portal' : hasPendingExtend ? 'Bayar Perpanjangan' : 'Bayar Simulasi'}</span>
-                      <span className="cta-arrow-chip" aria-hidden="true"><CreditCard size={15} /></span>
                     </button>
                   )}
                   <button type="button" className="btn-outline-pill" onClick={() => onOpenPayment(r)}>
@@ -843,7 +841,6 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
 
           <button type="submit" className="btn-emerald-pill" style={{ alignSelf: 'flex-start' }}>
             <span>Simpan Dokumen KYC</span>
-            <span className="cta-arrow-chip" aria-hidden="true"><Lock size={15} /></span>
           </button>
         </form>
       )}
@@ -866,7 +863,6 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
               <button type="button" className="btn-outline-pill" onClick={() => setExtendTarget(null)}>Tutup</button>
               <button type="submit" className="btn-emerald-pill">
                 <span>Cek & Lanjut Bayar</span>
-                <span className="cta-arrow-chip" aria-hidden="true"><ArrowRight size={15} /></span>
               </button>
             </div>
           </form>
@@ -896,7 +892,6 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
               <button type="button" className="btn-outline-pill" onClick={() => setReviewTarget(null)}>Batal</button>
               <button type="submit" className="btn-emerald-pill">
                 <span>Kirim Ulasan</span>
-                <span className="cta-arrow-chip" aria-hidden="true"><ArrowRight size={15} /></span>
               </button>
             </div>
           </form>

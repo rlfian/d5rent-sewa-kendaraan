@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ArrowRight,
-  ArrowUpRight,
   Calendar,
   Check,
   Clock,
@@ -14,7 +13,7 @@ import {
   Star,
   Users,
   X
-} from 'lucide-react';
+} from './Icons';
 import { formatRupiah, formatWib, STATUS_LABELS } from '../utils/format';
 
 const SERVICE_TABS = [
@@ -85,9 +84,6 @@ export default function LandingPage({
         <div className="container hero-main">
           <h1 className="hero-headline">
             Mobilitas <strong>Terpercaya</strong> untuk{' '}
-            <span className="inline-emerald-badge" aria-hidden="true">
-              <ArrowUpRight size={20} strokeWidth={2.2} />
-            </span>{' '}
             <strong>Setiap Perjalanan</strong>
           </h1>
 
@@ -98,9 +94,6 @@ export default function LandingPage({
               </p>
               <a href="#katalog" className="btn-emerald-pill">
                 <span>Cari Armada Sekarang</span>
-                <span className="cta-arrow-chip" aria-hidden="true">
-                  <ArrowRight size={16} strokeWidth={2.2} />
-                </span>
               </a>
               <div className="hero-trust-tag">
                 <ShieldCheck size={18} color="var(--color-accent)" aria-hidden="true" />
@@ -212,9 +205,6 @@ export default function LandingPage({
               </div>
               <button type="submit" className="btn-emerald-pill" disabled={searchLoading}>
                 <span>{searchLoading ? 'Mencari...' : 'Cek Ketersediaan'}</span>
-                <span className="cta-arrow-chip" aria-hidden="true">
-                  <ArrowRight size={16} strokeWidth={2.2} />
-                </span>
               </button>
             </div>
             {searchError && (
@@ -231,9 +221,6 @@ export default function LandingPage({
         <div className="section-header-center">
           <h2 className="section-heading">
             Kebebasan Berkendara{' '}
-            <span className="inline-emerald-badge" aria-hidden="true">
-              <ArrowUpRight size={18} />
-            </span>{' '}
             dengan <span className="section-heading-accent">D5Rent</span>
           </h2>
           <p className="section-subcopy">
@@ -276,9 +263,6 @@ export default function LandingPage({
             <div>
               <a href="#katalog" className="btn-emerald-pill">
                 <span>Pilih Unit Tersedia</span>
-                <span className="cta-arrow-chip" aria-hidden="true">
-                  <ArrowRight size={16} strokeWidth={2.2} />
-                </span>
               </a>
             </div>
           </div>
@@ -410,9 +394,6 @@ export default function LandingPage({
                         onClick={() => onSelectVehicleForBooking(v)}
                       >
                         <span>{isMaint ? 'Dalam Perawatan' : 'Pesan Unit Ini'}</span>
-                        <span className="cta-arrow-chip" aria-hidden="true">
-                          <ArrowRight size={15} strokeWidth={2.2} />
-                        </span>
                       </button>
                     </div>
                   </div>
@@ -532,9 +513,6 @@ export default function LandingPage({
           {reviews.map((u) => (
             <article key={u.id} className="review-card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="check-badge" aria-hidden="true">
-                  <Quote size={14} />
-                </span>
                 <span className="badge badge-emerald">
                   <Star size={14} fill="currentColor" aria-hidden="true" />
                   <span>{u.rating} / 5</span>
@@ -556,9 +534,6 @@ export default function LandingPage({
           <div>
             <h2 className="section-heading" style={{ color: 'var(--color-on-primary)' }}>
               Standar <strong>Operasional</strong>{' '}
-              <span className="inline-emerald-badge" aria-hidden="true">
-                <ShieldCheck size={18} />
-              </span>{' '}
               Kelompok D5
             </h2>
             <p style={{ color: 'var(--color-muted-on-dark)', marginTop: '8px', maxWidth: '48ch' }}>
