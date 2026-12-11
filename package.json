@@ -8,11 +8,14 @@
     "build": "vite build",
     "start": "node server/start.js",
     "dev:db": "node scripts/dev-db.js",
-    "db:migrate": "node scripts/migrate.js"
+    "db:migrate": "node scripts/migrate.js",
+    "qa:api": "node scripts/qa-api.js",
+    "qa:responsive": "node scripts/qa-responsive.mjs",
+    "qa:e2e": "node scripts/qa-e2e-mobile.mjs"
   },
   "dependencies": {
+    "@phosphor-icons/react": "^2.1.10",
     "express": "^4.21.2",
-    "lucide-react": "^0.468.0",
     "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -21,6 +24,7 @@
     "@electric-sql/pglite": "^0.6.3",
     "@electric-sql/pglite-socket": "^0.3.3",
     "@vitejs/plugin-react": "^4.3.4",
+    "playwright-core": "^1.66.0",
     "vite": "^6.0.3"
   },
   "engines": {

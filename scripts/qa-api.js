@@ -285,6 +285,16 @@ async function main() {
   const exR2 = await call('POST', '/api/reservasi', { cookie: exB.cookie, body: slot });
   check('expired booking releases slot', exR2.status === 201, `got ${exR2.status}`);
 
+  // Brute-force guard: only failed logins count. Local only (locks this IP for 15 min).
+  if (/localhost|127\.0\.0\.1/.test(BASE)) {
+    for (let i = 0; i < 12; i += 1) await login('admin@d5rent.id', 'Admin123!');
+    const okMany = await login('admin@d5rent.id', 'Admin123!');
+    check('successful logins are not rate limited', okMany.r.status === 200, `got ${okMany.r.status}`);
+    let last;
+    for (let i = 0; i < 11; i += 1) last = await call('POST', '/api/auth/login', { body: { email: 'bf@d5rent.id', password: 'x' } });
+    check('11th failed login -> 429', last.status === 429, `got ${last.status}`);
+  }
+
   console.log(`\nResult: ${passed} passed, ${failed} failed`);
   if (failed) {
     console.log('Failures:\n - ' + failures.join('\n - '));
