@@ -1,4 +1,4 @@
-// D5Rent icon set. One place that decides how every icon looks, instead of
+// DriveFive icon set. One place that decides how every icon looks, instead of
 // importing a default library glyph-by-glyph. Phosphor "duotone" gives the
 // brand a filled, two-tone mark (emerald tint on the fill layer) that reads as
 // ours rather than the thin-stroke default; utility chrome (close, menu, sign

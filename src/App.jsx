@@ -236,7 +236,7 @@ export default function App() {
   }, [bootstrap, compareIds, vehicles]);
 
   const rentalCfg = bootstrap?.pengaturan || {};
-  const waAdminHref = buildWaLink(rentalCfg.no_wa_admin, 'Halo Admin D5Rent, saya ingin bertanya seputar ketersediaan armada.');
+  const waAdminHref = buildWaLink(rentalCfg.no_wa_admin, 'Halo Admin DriveFive, saya ingin bertanya seputar ketersediaan armada.');
 
   return (
     <div id="top">
@@ -252,7 +252,7 @@ export default function App() {
             }}
           >
             <span className="brand-mark brand-mark-text" aria-hidden="true">D5</span>
-            <span>{rentalCfg.nama_rental || 'D5Rent'}</span>
+            <span>{rentalCfg.nama_rental || 'DriveFive'}</span>
           </a>
 
           <button
@@ -496,7 +496,7 @@ export default function App() {
           <div className="stack-sm">
             <div className="row-wrap">
               <span className="brand-mark brand-mark-text" aria-hidden="true">D5</span>
-              <strong>{rentalCfg.nama_rental || 'D5Rent'}</strong>
+              <strong>{rentalCfg.nama_rental || 'DriveFive'}</strong>
             </div>
             <p className="muted-sm">
               Operasional {rentalCfg.jam_buka || '07:00'} hingga {rentalCfg.jam_tutup || '21:00'} WIB. Jeda inspeksi armada {rentalCfg.buffer_time_menit || 180} menit antar sewa.

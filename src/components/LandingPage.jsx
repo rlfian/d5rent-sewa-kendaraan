@@ -28,7 +28,7 @@ const SERVICE_TABS = [
       'Perpanjangan sewa mandiri langsung dari portal selama jadwal kosong'
     ],
     image: '/images/cat-city.jpg',
-    imageAlt: 'Unit city car putih siap sewa lepas kunci di studio D5Rent'
+    imageAlt: 'Unit city car putih siap sewa lepas kunci di studio DriveFive'
   },
   {
     id: 'dengan_supir',
@@ -106,7 +106,7 @@ export default function LandingPage({
             <div className="hero-center-frame">
               <img
                 src="/images/hero-fleet.jpg"
-                alt="Armada SUV modern D5Rent dengan pencahayaan studio emerald"
+                alt="Armada SUV modern DriveFive dengan pencahayaan studio emerald"
                 width={640}
                 height={440}
                 className="hero-center-img"
@@ -221,7 +221,7 @@ export default function LandingPage({
         <div className="section-header-center">
           <h2 className="section-heading">
             Kebebasan Berkendara{' '}
-            dengan <span className="section-heading-accent">D5Rent</span>
+            dengan <span className="section-heading-accent">DriveFive</span>
           </h2>
           <p className="section-subcopy">
             Pilih skema penyewaan yang paling sesuai dengan kebutuhan rute harian, perjalanan keluarga, hingga tamu operasional.

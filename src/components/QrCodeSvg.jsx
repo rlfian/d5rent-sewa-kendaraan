@@ -2,7 +2,7 @@ import React from 'react';
 
 // Deterministic matrix SVG representing the booking QR code without external network dependency
 export default function QrCodeSvg({ value, size = 104 }) {
-  const str = String(value || 'D5RENT');
+  const str = String(value || 'DRIVEFIVE');
   const grid = 15;
   const cells = [];
 

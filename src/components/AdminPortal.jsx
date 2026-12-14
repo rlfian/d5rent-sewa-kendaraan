@@ -272,7 +272,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
     if (!dashboard) return;
     const { kpi, alerts } = dashboard;
     const lines = [
-      `BRIEFING HARIAN ${bootstrap?.pengaturan?.nama_rental || 'D5Rent'}`,
+      `BRIEFING HARIAN ${bootstrap?.pengaturan?.nama_rental || 'DriveFive'}`,
       `Tanggal: ${formatWib(new Date().toISOString())}`,
       `Armada Tersedia: ${kpi.tersedia}/${kpi.total_armada} (Perawatan: ${kpi.dalam_perawatan})`,
       `Sedang Disewa: ${kpi.sedang_disewa} | Overdue: ${kpi.overdue_count}`,
@@ -564,7 +564,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
   const handleIssueResetLink = async (p) => {
     try {
       const res = await apiRequest(`/api/admin/pelanggan/${p.id}/reset-link`, { method: 'POST' });
-      const pesan = `Halo ${p.nama}, berikut tautan untuk mengatur password akun D5Rent Anda (berlaku 24 jam, sekali pakai): ${res.url}`;
+      const pesan = `Halo ${p.nama}, berikut tautan untuk mengatur password akun DriveFive Anda (berlaku 24 jam, sekali pakai): ${res.url}`;
       window.open(buildWaLink(res.no_hp || p.no_hp, pesan), '_blank', 'noopener');
       onNotify('Tautan atur password diterbitkan dan dibuka di WhatsApp.', 'success');
     } catch (err) {
@@ -1363,7 +1363,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                       <td>
                         <strong>{p.nama}</strong>
                         <div className="muted-sm">{p.email}</div>
-                        <a href={buildWaLink(p.no_hp, `Halo ${p.nama}, admin D5Rent menghubungi terkait verifikasi akun Anda.`)} target="_blank" rel="noreferrer" className="muted-sm wa-link">
+                        <a href={buildWaLink(p.no_hp, `Halo ${p.nama}, admin DriveFive menghubungi terkait verifikasi akun Anda.`)} target="_blank" rel="noreferrer" className="muted-sm wa-link">
                           WA: {p.no_hp}
                         </a>
                       </td>

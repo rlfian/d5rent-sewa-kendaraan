@@ -98,7 +98,7 @@ function buildFullSeedData() {
       max_pending_per_user: 2,
       batas_batal_mandiri_jam: 24,
       no_wa_admin: '6281234567890',
-      nama_rental: 'D5Rent',
+      nama_rental: 'DriveFive',
       jam_buka: '07:00',
       jam_tutup: '21:00',
       tarif_supir_per_hari: 150000,

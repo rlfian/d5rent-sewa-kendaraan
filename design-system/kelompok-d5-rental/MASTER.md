@@ -1,4 +1,4 @@
-# Design System Master File — D5Rent (Kelompok D5)
+# Design System Master File — DriveFive (Kelompok D5)
 
 > **Visual Truth:** Diselaraskan dengan referensi desain pilihan pengguna (Hero gelap *deep-navy* berujung membulat + aksen *emerald green* cerah + tubuh halaman terang bersih dengan *tabbed switcher* dan *bento grid*) serta seluruh kebutuhan **PRD v6.3**.
 

@@ -1,4 +1,4 @@
-# D5Rent: Sistem Penyewaan Kendaraan (Kelompok D5)
+# DriveFive: Sistem Penyewaan Kendaraan (Kelompok D5)
 
 Aplikasi web penyewaan kendaraan berbasis blok 24 jam sesuai `PRD_Sistem_Penyewaan_Kendaraan.md`.
 

@@ -2423,7 +2423,7 @@ app.get('/api/admin/laporan/export-csv', (req, res) => withDbLock(res, (db) => {
     rows.push([t.kode_referensi, t.kode_booking, `"${t.kendaraan_label}"`, t.jenis_tagihan, t.metode_simulasi, t.jumlah, t.status_pembayaran, t.waktu_bayar || t.created_at]);
   }
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-  res.setHeader('Content-Disposition', 'attachment; filename="laporan-keuangan-d5rent.csv"');
+  res.setHeader('Content-Disposition', 'attachment; filename="laporan-keuangan-drivefive.csv"');
   res.send(rows.map((r) => r.join(',')).join('\n'));
 }));
 

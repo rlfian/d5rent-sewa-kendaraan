@@ -1,4 +1,4 @@
-// PostgreSQL persistence layer for D5Rent.
+// PostgreSQL persistence layer for DriveFive (formerly D5Rent).
 //
 // Every request runs inside one PostgreSQL transaction that takes a global
 // transaction-scoped advisory lock, loads the working set of the d5rent schema,
@@ -110,6 +110,9 @@ async function loadSnapshot(client) {
   const settings = await client.query('SELECT kunci, nilai FROM pengaturan_sistem');
   db.pengaturan_sistem = {};
   for (const r of settings.rows) db.pengaturan_sistem[r.kunci] = parseSettingValue(r.nilai);
+  // Rebrand: databases seeded before the rename still hold the old default name.
+  // Only the untouched default is mapped; a custom name set by the admin is kept.
+  if (db.pengaturan_sistem.nama_rental === 'D5Rent') db.pengaturan_sistem.nama_rental = 'DriveFive';
 
   // Ascending order matches how the JSON store pushed rows; logs/notifications
   // were unshifted (newest first), so keep those descending.

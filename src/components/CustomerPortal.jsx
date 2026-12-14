@@ -90,7 +90,7 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
     <main className="container section-block" style={{ maxWidth: '540px' }}>
       <div className="panel-card">
         <h1 style={{ fontSize: '1.6rem', marginBottom: '8px' }}>
-          {mode === 'login' ? 'Masuk ke Akun D5Rent' : mode === 'register' ? 'Daftar Akun Pelanggan' : 'Atur atau Klaim Password'}
+          {mode === 'login' ? 'Masuk ke Akun DriveFive' : mode === 'register' ? 'Daftar Akun Pelanggan' : 'Atur atau Klaim Password'}
         </h1>
         <p style={{ color: 'var(--color-muted-foreground)', marginBottom: '20px', fontSize: '0.94rem' }}>
           Akses pencarian 24 jam, pemesanan, pembayaran simulasi, dan pengelola armada.
@@ -503,7 +503,7 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
 
   const waUrl = buildWaLink(
     bootstrap?.pengaturan?.no_wa_admin,
-    `Halo Admin D5Rent, saya ingin konfirmasi reservasi kode ${reservation.kode_booking} untuk unit ${reservation.kendaraan?.merk} ${reservation.kendaraan?.model}.`
+    `Halo Admin DriveFive, saya ingin konfirmasi reservasi kode ${reservation.kode_booking} untuk unit ${reservation.kendaraan?.merk} ${reservation.kendaraan?.model}.`
   );
 
   return (
@@ -585,7 +585,7 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
                 {reservation.kendaraan?.merk} {reservation.kendaraan?.model} ({reservation.kendaraan?.plat_nomor})
               </p>
             </div>
-            <QrCodeSvg value={`D5RENT:${reservation.kode_booking}`} size={96} />
+            <QrCodeSvg value={`DRIVEFIVE:${reservation.kode_booking}`} size={96} />
           </div>
 
           <div style={{ fontSize: '0.92rem', display: 'flex', flexDirection: 'column', gap: '6px', paddingTop: '12px', borderTop: '1px solid var(--color-border)' }}>

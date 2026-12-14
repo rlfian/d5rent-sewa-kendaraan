@@ -1,6 +1,6 @@
 {
   "$schema": "https://design-tokens.org/schema.json",
-  "$description": "D5Rent Design Tokens for FigCraft (OFL bundled fonts + reference deep-navy & emerald palette)",
+  "$description": "DriveFive Design Tokens for FigCraft (OFL bundled fonts + reference deep-navy & emerald palette)",
   "color": {
     "hero-bg": { "$value": "#0A101D", "$type": "color" },
     "hero-surface": { "$value": "#121C2F", "$type": "color" },

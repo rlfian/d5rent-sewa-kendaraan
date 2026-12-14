@@ -10,5 +10,5 @@ if (process.env.DB_AUTO_MIGRATE === 'true') {
 }
 
 app.listen(PORT, () => {
-  console.log(`D5Rent server running on http://localhost:${PORT}`);
+  console.log(`DriveFive server running on http://localhost:${PORT}`);
 });
