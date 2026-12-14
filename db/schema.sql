@@ -221,7 +221,7 @@ CREATE TABLE IF NOT EXISTS pembayaran (
   reservasi_id BIGINT NOT NULL REFERENCES reservasi(id),
   perpanjangan_id BIGINT REFERENCES perpanjangan_sewa(id),
   jenis_tagihan VARCHAR(30) NOT NULL CHECK (jenis_tagihan IN ('sewa_awal', 'perpanjangan_sewa', 'denda_pengembalian', 'refund_pembatalan', 'refund_penyesuaian')),
-  metode_simulasi VARCHAR(30) NOT NULL CONSTRAINT pembayaran_metode_simulasi_check CHECK (metode_simulasi IN ('qris', 'virtual_account', 'transfer_bank', 'tunai_simulasi', 'simulasi_refund', 'midtrans')),
+  metode_simulasi VARCHAR(30) NOT NULL CONSTRAINT pembayaran_metode_simulasi_check CHECK (metode_simulasi IN ('qris', 'virtual_account', 'transfer_bank', 'tunai_simulasi', 'simulasi_refund', 'midtrans', 'duitku')),
   jumlah NUMERIC(12,2) NOT NULL CHECK (jumlah >= 0),
   status_pembayaran VARCHAR(20) NOT NULL CHECK (status_pembayaran IN ('pending', 'lunas', 'gagal')),
   kode_referensi VARCHAR(80) NOT NULL UNIQUE,
@@ -330,7 +330,7 @@ END $$;
 -- Upgrades for a database created by an older version (idempotent): npm run db:migrate
 ALTER TABLE users ADD COLUMN IF NOT EXISTS wajib_ganti_password BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE pembayaran DROP CONSTRAINT IF EXISTS pembayaran_metode_simulasi_check;
-ALTER TABLE pembayaran ADD CONSTRAINT pembayaran_metode_simulasi_check CHECK (metode_simulasi IN ('qris', 'virtual_account', 'transfer_bank', 'tunai_simulasi', 'simulasi_refund', 'midtrans'));
+ALTER TABLE pembayaran ADD CONSTRAINT pembayaran_metode_simulasi_check CHECK (metode_simulasi IN ('qris', 'virtual_account', 'transfer_bank', 'tunai_simulasi', 'simulasi_refund', 'midtrans', 'duitku'));
 
 -- 18. DriveFive v2: layanan antar-jemput, add-on, deposit jaminan, persetujuan S&K / privasi.
 --     Idempoten; dijalankan ulang otomatis bila kolom belum ada (lihat schemaReady di server/db.js).

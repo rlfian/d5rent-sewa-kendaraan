@@ -141,6 +141,27 @@ export default function App() {
     runSearch();
   }, []);
 
+  // Return from the Duitku payment page: /?pembayaran=duitku&merchantOrderId=...&resultCode=..&reference=..
+  // The status is always re-checked on the server; the query string is never trusted.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const orderId = q.get('merchantOrderId');
+    if (q.get('pembayaran') !== 'duitku' || !orderId || !user) return;
+    window.history.replaceState(null, '', '/');
+    (async () => {
+      try {
+        const res = await apiRequest('/api/pembayaran/duitku/cek', { method: 'POST', body: { order_id: orderId } });
+        if (res.state === 'lunas') addToast(`Pembayaran ${orderId} berhasil diterima.`, 'success');
+        else if (res.state === 'perlu_refund') addToast('Pembayaran diterima, tetapi tagihan sudah tidak berlaku. Admin akan memproses refund.', 'warning');
+        else if (res.state === 'gagal') addToast('Pembayaran gagal atau dibatalkan. Silakan coba lagi.', 'error');
+        else addToast('Pembayaran belum diterima. Selesaikan pembayaran lalu cek kembali di Reservasi Saya.', 'warning');
+      } catch (err) {
+        addToast(err.message, 'error');
+      }
+      setView('reservasi');
+    })();
+  }, [Boolean(user)]);
+
   // Deep links such as /#syarat (from the sign-up consent) land on the right section
   // once the landing page has rendered.
   useEffect(() => {

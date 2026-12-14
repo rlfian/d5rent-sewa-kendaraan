@@ -521,7 +521,9 @@ function loadSnap(src, clientKey) {
 
 export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBack }) {
   const payCfg = bootstrap?.pembayaran || { mode: 'simulasi' };
-  const isGateway = payCfg.mode === 'midtrans';
+  const isGateway = payCfg.mode === 'midtrans' || payCfg.mode === 'duitku';
+  const isDuitku = payCfg.mode === 'duitku';
+  const gatewayName = isDuitku ? 'Duitku' : 'Midtrans';
   const [orderId, setOrderId] = useState('');
   const [info, setInfo] = useState('');
   const [metode, setMetode] = useState('qris');
@@ -571,7 +573,7 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
     if (!id) return;
     setLoading(true);
     try {
-      const res = await apiRequest('/api/pembayaran/midtrans/cek', { method: 'POST', body: { order_id: id } });
+      const res = await apiRequest(isDuitku ? '/api/pembayaran/duitku/cek' : '/api/pembayaran/midtrans/cek', { method: 'POST', body: { order_id: id } });
       if (res.state === 'lunas' && res.reservasi) {
         setInfo('');
         onUpdated(res.reservasi);
@@ -585,6 +587,25 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
     } catch (err) {
       setError(err.message);
     } finally {
+      setLoading(false);
+    }
+  };
+
+  // Duitku: create the invoice, then go to Duitku's hosted payment page. Duitku sends the
+  // customer back to /?pembayaran=duitku&merchantOrderId=..., where App re-checks the status.
+  const payWithDuitku = async () => {
+    setError('');
+    setInfo('');
+    setLoading(true);
+    try {
+      const res = await apiRequest('/api/pembayaran/duitku/invoice', {
+        method: 'POST',
+        body: { reservasi_id: reservation.id, jenis_tagihan: jenisTagihan, perpanjangan_id: pendingExt ? pendingExt.id : null }
+      });
+      setOrderId(res.order_id);
+      window.location.assign(res.payment_url);
+    } catch (err) {
+      setError(err.message);
       setLoading(false);
     }
   };
@@ -645,7 +666,7 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
             {isGateway ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                 {info && <div className="alert-banner alert-warning" role="status"><span>{info}</span></div>}
-                <button type="button" className="btn-emerald-pill" disabled={loading || (!unpaidFine && remSec === 0)} onClick={payWithMidtrans}>
+                <button type="button" className="btn-emerald-pill" disabled={loading || (!unpaidFine && remSec === 0)} onClick={isDuitku ? payWithDuitku : payWithMidtrans}>
                   <span>{loading ? 'Memproses...' : 'Bayar Sekarang'}</span>
                 </button>
                 {orderId && (
@@ -654,8 +675,8 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
                   </button>
                 )}
                 <p className="muted-sm">
-                  QRIS, Virtual Account bank, GoPay/ShopeePay, dan kartu diproses aman oleh Midtrans
-                  {payCfg.is_production ? '.' : ' (mode sandbox: gunakan data uji Midtrans, tidak ada uang sungguhan).'}
+                  QRIS, Virtual Account bank, e-wallet, dan kartu diproses aman oleh {gatewayName}
+                  {payCfg.is_production ? '.' : ` (mode sandbox: gunakan data uji ${gatewayName}, tidak ada uang sungguhan).`}
                 </p>
               </div>
             ) : (

@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { buildSeedData, hashPassword, verifyPassword, normalizePhone } from './seed.js';
+import { classifyDuitku, createDuitkuInvoice, duitkuConfig, fetchDuitkuStatus, verifyDuitkuCallback } from './duitku.js';
 import { BUSINESS_NUMERIC_LIMITS, BUSINESS_TEXT_LIMITS, addonCatalog, computeServices } from './business.js';
 import {
   ms,
@@ -412,6 +413,8 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '4mb' }));
+// Duitku posts its payment callback as x-www-form-urlencoded.
+app.use('/api/pembayaran/duitku/callback', express.urlencoded({ extended: false, limit: '64kb' }));
 app.use((err, req, res, next) => {
   if (err?.type === 'entity.parse.failed') return apiError(res, 400, 'INVALID_JSON', 'Body permintaan bukan JSON yang valid.');
   if (err?.type === 'entity.too.large') return apiError(res, 413, 'PAYLOAD_TOO_LARGE', 'Ukuran data terlalu besar (maks 4 MB).');
@@ -498,7 +501,7 @@ app.get('/api/public/bootstrap', (req, res) => withDbLock(res, (db) => {
     aturan_tarif: db.aturan_tarif.filter((a) => a.aktif),
     supir_tersedia_count: db.supir.filter((s) => !s.deleted_at && s.status_supir === 'tersedia').length,
     addon_katalog: addonCatalog(db.pengaturan_sistem),
-    pembayaran: publicPaymentConfig()
+    pembayaran: paymentGatewayConfig()
   });
 }));
 
@@ -1272,8 +1275,8 @@ app.post('/api/pembayaran/simulasi', async (req, res) => {
   return withDbLock(res, (db) => {
     const user = requireAuth(req, res, db);
     if (!user) return;
-    if (midtransConfig().enabled && user.role !== 'pengelola') {
-      return apiError(res, 403, 'GATEWAY_ACTIVE', 'Pembayaran memakai Midtrans. Gunakan tombol Bayar Sekarang.');
+    if ((duitkuConfig().enabled || midtransConfig().enabled) && user.role !== 'pengelola') {
+      return apiError(res, 403, 'GATEWAY_ACTIVE', 'Pembayaran memakai payment gateway. Gunakan tombol Bayar Sekarang.');
     }
     const {
       reservasi_id,
@@ -1355,47 +1358,66 @@ async function dbTx(fn) {
 
 // Settles (or fails) one Midtrans order from an authoritative status payload.
 // Idempotent: replays of the same notification change nothing.
-function applyMidtransStatus(db, n) {
-  const pay = db.pembayaran.find((p) => p.kode_referensi === n.order_id && p.metode_simulasi === 'midtrans');
+// Which gateway the browser should use. Duitku wins when both are configured.
+function paymentGatewayConfig() {
+  const d = duitkuConfig();
+  if (d.enabled) return { mode: 'duitku', is_production: d.isProduction };
+  return publicPaymentConfig();
+}
+
+// Shared settlement for gateway payments (Midtrans, Duitku). `state` must come
+// from a verified source: a signed notification or the gateway's status API.
+function applyGatewayResult(db, { metode, label, orderId, state, amount, tag }) {
+  const pay = db.pembayaran.find((p) => p.kode_referensi === orderId && p.metode_simulasi === metode);
   if (!pay) return { found: false };
   const r = db.reservasi.find((x) => x.id === pay.reservasi_id);
-  const state = classifyStatus(n);
+  const audit = metode.toUpperCase();
   if (pay.status_pembayaran === 'lunas' || state === 'pending') return { found: true, pay, r, state: pay.status_pembayaran };
-  if (Math.round(Number(n.gross_amount)) !== Math.round(Number(pay.jumlah))) {
-    pay.catatan = `Nominal Midtrans (${n.gross_amount}) tidak cocok dengan tagihan; ditahan untuk diperiksa Admin.`;
-    notifyAdmins(db, { judul: `Cek pembayaran ${n.order_id}`, pesan: pay.catatan, tipe: 'pembayaran_anomali', referensiId: r?.id, dedupKey: `mt-amount-${n.order_id}` });
+  if (Math.round(Number(amount)) !== Math.round(Number(pay.jumlah))) {
+    pay.catatan = `Nominal ${label} (${amount}) tidak cocok dengan tagihan; ditahan untuk diperiksa Admin.`;
+    notifyAdmins(db, { judul: `Cek pembayaran ${orderId}`, pesan: pay.catatan, tipe: 'pembayaran_anomali', referensiId: r?.id, dedupKey: `${metode}-amount-${orderId}` });
     saveDb(db);
     return { found: true, pay, r, state: 'pending' };
   }
   if (state === 'gagal') {
     if (pay.status_pembayaran === 'pending') {
       pay.status_pembayaran = 'gagal';
-      pay.catatan = `Midtrans: ${n.transaction_status}`;
+      pay.catatan = `${label}: ${tag || 'gagal/dibatalkan'}`;
       saveDb(db);
     }
     return { found: true, pay, r, state: 'gagal' };
   }
 
   // state === 'lunas': money received.
-  const tag = `Midtrans ${n.payment_type || ''} ${n.transaction_id || ''}`.trim();
   const charge = resolveCharge(db, r, pay.jenis_tagihan, pay.perpanjangan_id);
   if (charge.error) {
     // Paid after the booking expired, or paid twice: keep the money on record
     // as pending and ask an admin to refund.
     pay.catatan = `${tag} diterima tetapi tagihan sudah tidak berlaku (${charge.error.code}). Perlu refund manual.`;
-    notifyAdmins(db, { judul: `Refund diperlukan: ${n.order_id}`, pesan: pay.catatan, tipe: 'refund_diperlukan', referensiId: r.id, dedupKey: `mt-refund-${n.order_id}` });
-    logAudit(db, r.pelanggan_id, 'MIDTRANS_PAYMENT_ORPHANED', 'pembayaran', pay.id, { order_id: n.order_id, alasan: charge.error.code });
+    notifyAdmins(db, { judul: `Refund diperlukan: ${orderId}`, pesan: pay.catatan, tipe: 'refund_diperlukan', referensiId: r.id, dedupKey: `${metode}-refund-${orderId}` });
+    logAudit(db, r.pelanggan_id, `${audit}_PAYMENT_ORPHANED`, 'pembayaran', pay.id, { order_id: orderId, alasan: charge.error.code });
     saveDb(db);
     return { found: true, pay, r, state: 'perlu_refund' };
   }
   pay.status_pembayaran = 'lunas';
   pay.waktu_bayar = new Date().toISOString();
-  pay.idempotency_key = `midtrans-${n.order_id}`;
+  pay.idempotency_key = `${metode}-${orderId}`;
   pay.catatan = tag;
   applyPaidCharge(db, r, pay.jenis_tagihan, charge);
-  logAudit(db, r.pelanggan_id, 'MIDTRANS_PAYMENT_SUCCESS', 'pembayaran', pay.id, { order_id: n.order_id, jumlah: pay.jumlah, payment_type: n.payment_type });
+  logAudit(db, r.pelanggan_id, `${audit}_PAYMENT_SUCCESS`, 'pembayaran', pay.id, { order_id: orderId, jumlah: pay.jumlah });
   saveDb(db);
   return { found: true, pay, r, state: 'lunas' };
+}
+
+function applyMidtransStatus(db, n) {
+  return applyGatewayResult(db, {
+    metode: 'midtrans',
+    label: 'Midtrans',
+    orderId: n.order_id,
+    state: classifyStatus(n),
+    amount: n.gross_amount,
+    tag: classifyStatus(n) === 'gagal' ? n.transaction_status : `Midtrans ${n.payment_type || ''} ${n.transaction_id || ''}`.trim()
+  });
 }
 
 // 1) Browser asks for a Snap token for one outstanding charge.
@@ -1513,6 +1535,137 @@ app.post('/api/pembayaran/midtrans/cek', limiter('mt-cek', 60, 10 * 60_000), asy
     return res.json(out);
   } catch (err) {
     return sendDbError(res, err);
+  }
+});
+
+// ---------------- DUITKU ----------------
+function publicBaseUrl(req) {
+  if (process.env.APP_BASE_URL) return process.env.APP_BASE_URL.replace(/\/+$/, '');
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0];
+  return `${proto}://${req.headers['x-forwarded-host'] || req.headers.host}`;
+}
+
+// Asks Duitku for the authoritative state of one order and settles it.
+async function settleDuitkuOrder(orderId) {
+  const st = await fetchDuitkuStatus(orderId);
+  if (!st.statusCode) return { state: 'pending' };
+  return dbTx((db) => {
+    const result = applyGatewayResult(db, {
+      metode: 'duitku',
+      label: 'Duitku',
+      orderId,
+      state: classifyDuitku(st.statusCode),
+      amount: st.amount,
+      tag: `Duitku ${st.reference || ''}`.trim()
+    });
+    return { state: result.state, reservasi: result.r ? enrichReservation(db, result.r) : null };
+  });
+}
+
+// 1) Browser asks for a Duitku invoice for one outstanding charge, then redirects to paymentUrl.
+app.post('/api/pembayaran/duitku/invoice', limiter('dk-invoice', 30, 10 * 60_000), async (req, res) => {
+  if (!duitkuConfig().enabled) return apiError(res, 409, 'GATEWAY_DISABLED', 'Payment gateway belum dikonfigurasi.');
+  const { reservasi_id, jenis_tagihan = 'sewa_awal', perpanjangan_id = null } = req.body || {};
+  let prepared;
+  try {
+    prepared = await dbTx((db) => {
+      const user = getAuthUser(req, db);
+      if (!user) return { error: { status: 401, code: 'UNAUTHORIZED', message: 'Sesi login tidak valid atau telah kedaluwarsa.' } };
+      if (user.wajib_ganti_password) return { error: { status: 403, code: 'PASSWORD_CHANGE_REQUIRED', message: 'Ganti password awal terlebih dahulu.' } };
+      const r = db.reservasi.find((x) => x.id === Number(reservasi_id));
+      if (!r) return { error: { status: 404, code: 'NOT_FOUND', message: 'Reservasi tidak ditemukan.' } };
+      if (r.pelanggan_id !== user.id) return { error: { status: 403, code: 'FORBIDDEN', message: 'Tidak diizinkan membayar reservasi ini.' } };
+      const charge = resolveCharge(db, r, jenis_tagihan, perpanjangan_id);
+      if (charge.error) return { error: charge.error };
+      const amount = Math.round(charge.jumlah);
+      if (amount < 1) return { error: { status: 409, code: 'NOTHING_TO_PAY', message: 'Tidak ada nominal yang perlu dibayar.' } };
+      const short = { sewa_awal: 'S', perpanjangan_sewa: 'P', denda_pengembalian: 'D' }[jenis_tagihan];
+      const orderId = `${r.kode_booking}-${short}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+      const minutesLeft = charge.deadline ? (ms(charge.deadline) - Date.now()) / 60000 : 60;
+      db.pembayaran.push({
+        id: nextId(db, 'pembayaran'),
+        reservasi_id: r.id,
+        perpanjangan_id: charge.ext ? charge.ext.id : null,
+        jenis_tagihan,
+        metode_simulasi: 'duitku',
+        jumlah: amount,
+        status_pembayaran: 'pending',
+        kode_referensi: orderId,
+        idempotency_key: null,
+        waktu_bayar: null,
+        catatan: 'Menunggu pembayaran Duitku',
+        created_at: new Date().toISOString()
+      });
+      saveDb(db);
+      return { orderId, amount, minutesLeft, label: charge.label, customer: { nama: user.nama, email: user.email, no_hp: user.no_hp } };
+    });
+  } catch (err) {
+    return sendDbError(res, err);
+  }
+  if (prepared.error) return apiError(res, prepared.error.status, prepared.error.code, prepared.error.message);
+
+  const base = publicBaseUrl(req);
+  try {
+    const inv = await createDuitkuInvoice({
+      orderId: prepared.orderId,
+      amount: prepared.amount,
+      expiryMinutes: prepared.minutesLeft,
+      customer: prepared.customer,
+      itemName: `${prepared.label} - DriveFive`,
+      callbackUrl: `${base}/api/pembayaran/duitku/callback`,
+      returnUrl: `${base}/?pembayaran=duitku`
+    });
+    return res.json({ order_id: prepared.orderId, reference: inv.reference, payment_url: inv.paymentUrl });
+  } catch (err) {
+    await dbTx((db) => {
+      const pay = db.pembayaran.find((p) => p.kode_referensi === prepared.orderId);
+      if (pay && pay.status_pembayaran === 'pending') {
+        pay.status_pembayaran = 'gagal';
+        pay.catatan = String(err.message).slice(0, 300);
+        saveDb(db);
+      }
+    }).catch(() => {});
+    console.error('[duitku] invoice error:', err.message);
+    return apiError(res, 502, 'GATEWAY_ERROR', 'Gagal menghubungi Duitku. Coba lagi sebentar lagi.');
+  }
+});
+
+// 2) Duitku server-to-server callback. The signature proves origin; the state is
+//    then re-read from Duitku's status API before anything is marked paid.
+app.post('/api/pembayaran/duitku/callback', async (req, res) => {
+  const p = req.body || {};
+  if (!verifyDuitkuCallback(p)) return apiError(res, 403, 'INVALID_SIGNATURE', 'Signature callback tidak valid.');
+  try {
+    const out = await settleDuitkuOrder(String(p.merchantOrderId));
+    return res.json({ ok: true, state: out.state || null });
+  } catch (err) {
+    console.error('[duitku] callback error:', err.message);
+    return apiError(res, 500, 'CALLBACK_ERROR', 'Gagal memproses callback.');
+  }
+});
+
+// 3) Browser re-checks an order (after returning from the Duitku page).
+app.post('/api/pembayaran/duitku/cek', limiter('dk-cek', 60, 10 * 60_000), async (req, res) => {
+  if (!duitkuConfig().enabled) return apiError(res, 409, 'GATEWAY_DISABLED', 'Payment gateway belum dikonfigurasi.');
+  const orderId = String((req.body || {}).order_id || '');
+  let owner;
+  try {
+    owner = await dbTx((db) => {
+      const user = getAuthUser(req, db);
+      const pay = db.pembayaran.find((x) => x.kode_referensi === orderId && x.metode_simulasi === 'duitku');
+      const r = pay && db.reservasi.find((x) => x.id === pay.reservasi_id);
+      if (!user || !r || (r.pelanggan_id !== user.id && user.role !== 'pengelola')) return null;
+      return true;
+    });
+  } catch (err) {
+    return sendDbError(res, err);
+  }
+  if (!owner) return apiError(res, 404, 'NOT_FOUND', 'Transaksi tidak ditemukan.');
+  try {
+    return res.json(await settleDuitkuOrder(orderId));
+  } catch (err) {
+    console.error('[duitku] status error:', err.message);
+    return apiError(res, 502, 'GATEWAY_ERROR', 'Gagal mengecek status ke Duitku.');
   }
 });
 

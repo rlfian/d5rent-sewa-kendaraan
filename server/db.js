@@ -133,9 +133,11 @@ async function loadSnapshot(client) {
     original[t] = new Map(db[t].map((r) => [r.id, JSON.stringify(r)]));
   }
   Object.defineProperty(db, '__original', { value: original, enumerable: false });
+  // configurable: seedIfEmpty replaces this baseline with '{}' so every seeded setting is written.
   Object.defineProperty(db, '__originalSettings', {
     value: JSON.stringify(db.pengaturan_sistem),
-    enumerable: false
+    enumerable: false,
+    configurable: true
   });
   return db;
 }
@@ -239,10 +241,13 @@ export async function schemaReady() {
   const r = await getPool().query(
     `SELECT to_regclass($1) AS t,
             EXISTS (SELECT 1 FROM information_schema.columns
-                     WHERE table_schema = $2 AND table_name = 'users' AND column_name = 'setuju_privasi_at') AS v2`,
+                     WHERE table_schema = $2 AND table_name = 'users' AND column_name = 'setuju_privasi_at') AS v2,
+            EXISTS (SELECT 1 FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace
+                     WHERE n.nspname = $2 AND c.conname = 'pembayaran_metode_simulasi_check'
+                       AND pg_get_constraintdef(c.oid) LIKE '%duitku%') AS v3`,
     [`${SCHEMA}.file_privat`, SCHEMA]
   );
-  return Boolean(r.rows[0].t) && Boolean(r.rows[0].v2);
+  return Boolean(r.rows[0].t) && Boolean(r.rows[0].v2) && Boolean(r.rows[0].v3);
 }
 
 export async function migrate() {
