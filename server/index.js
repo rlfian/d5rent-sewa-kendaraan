@@ -5,6 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { buildSeedData, hashPassword, verifyPassword, normalizePhone } from './seed.js';
+import { BUSINESS_NUMERIC_LIMITS, BUSINESS_TEXT_LIMITS, addonCatalog, computeServices } from './business.js';
 import {
   ms,
   getBufferMs,
@@ -496,6 +497,7 @@ app.get('/api/public/bootstrap', (req, res) => withDbLock(res, (db) => {
     kupon,
     aturan_tarif: db.aturan_tarif.filter((a) => a.aktif),
     supir_tersedia_count: db.supir.filter((s) => !s.deleted_at && s.status_supir === 'tersedia').length,
+    addon_katalog: addonCatalog(db.pengaturan_sistem),
     pembayaran: publicPaymentConfig()
   });
 }));
@@ -503,9 +505,12 @@ app.get('/api/public/bootstrap', (req, res) => withDbLock(res, (db) => {
 // Auth endpoints
 app.post('/api/auth/register', limiter('register', 10, 60 * 60_000), async (req, res) => {
   return withDbLock(res, (db) => {
-    const { nama, email, password, no_hp } = req.body || {};
+    const { nama, email, password, no_hp, setuju_privasi } = req.body || {};
     if (!nama || !email || !password || !no_hp) {
       return apiError(res, 400, 'VALIDATION_ERROR', 'Nama, email, password, dan no. HP wajib diisi.');
+    }
+    if (setuju_privasi !== true) {
+      return apiError(res, 400, 'CONSENT_REQUIRED', 'Anda perlu menyetujui Syarat & Ketentuan serta Kebijakan Privasi untuk mendaftar.');
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email).trim())) {
       return apiError(res, 400, 'VALIDATION_ERROR', 'Format email tidak valid.');
@@ -542,6 +547,7 @@ app.post('/api/auth/register', limiter('register', 10, 60 * 60_000), async (req,
       status_ktp: 'belum_lengkap',
       status_sim: 'belum_lengkap',
       catatan_kyc: null,
+      setuju_privasi_at: new Date().toISOString(),
       deleted_at: null,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
@@ -822,11 +828,28 @@ app.get('/api/kendaraan/:id/kalender-ketersediaan', (req, res) => withDbLock(res
   res.json({ kendaraan: v, blocks, buffer_menit: bufferMin });
 }));
 
+// Merges delivery/add-on pricing into the rental breakdown shown at checkout.
+function withServices(breakdown, services) {
+  return {
+    ...breakdown,
+    totalSewaKendaraan: breakdown.totalBiayaSewa,
+    biayaAntar: services.biayaAntar,
+    biayaJemput: services.biayaJemput,
+    biayaAntarJemput: services.biayaAntarJemput,
+    addonLines: services.addonLines,
+    biayaAddon: services.biayaAddon,
+    depositJaminan: services.depositJaminan,
+    totalBiayaSewa: breakdown.totalBiayaSewa + services.biayaAntarJemput + services.biayaAddon
+  };
+}
+
 app.post('/api/reservasi/estimasi-harga', (req, res) => withDbLock(res, (db) => {
   const user = getAuthUser(req, db);
   const { kendaraan_id, waktu_mulai, waktu_selesai, dengan_supir, kode_promo } = req.body || {};
   const v = db.kendaraan.find((x) => x.id === Number(kendaraan_id) && !x.deleted_at);
   if (!v) return apiError(res, 404, 'NOT_FOUND', 'Kendaraan tidak ditemukan.');
+  // Addresses are only validated on the real booking; the estimate just prices the toggles.
+  const est = { ...(req.body || {}), alamat_antar: 'x'.repeat(10), alamat_jemput: 'x'.repeat(10) };
   if (Number.isNaN(ms(waktu_mulai)) || Number.isNaN(ms(waktu_selesai))) {
     return apiError(res, 400, 'INVALID_DATE', 'Format tanggal mulai/selesai tidak valid (ISO-8601).');
   }
@@ -843,7 +866,20 @@ app.post('/api/reservasi/estimasi-harga', (req, res) => withDbLock(res, (db) => 
     kodePromo: kode_promo || '',
     pelangganId: user?.id || null
   });
-  res.json(breakdown);
+  let services;
+  try {
+    services = computeServices(db.pengaturan_sistem, {
+      durasiHari: breakdown.durasiHari,
+      layananAntar: est.layanan_antar,
+      alamatAntar: est.alamat_antar,
+      layananJemput: est.layanan_jemput,
+      alamatJemput: est.alamat_jemput,
+      addons: est.addons
+    });
+  } catch (e) {
+    return apiError(res, 422, e.code || 'INVALID_SERVICE', e.message);
+  }
+  res.json(withServices(breakdown, services));
 }));
 
 // Create Reservation (Customer)
@@ -855,9 +891,12 @@ app.post('/api/reservasi', limiter('reservasi', 30, 10 * 60_000), async (req, re
       return apiError(res, 403, 'USER_BLACKLISTED', `Akun Anda ditangguhkan: ${user.alasan_blacklist || 'Hubungi pengelola'}.`);
     }
 
-    const { kendaraan_id, waktu_mulai, waktu_selesai, dengan_supir = false, kode_promo = '', catatan_pelanggan = '' } = req.body || {};
+    const { kendaraan_id, waktu_mulai, waktu_selesai, dengan_supir = false, kode_promo = '', catatan_pelanggan = '', setuju_sk } = req.body || {};
     const v = db.kendaraan.find((x) => x.id === Number(kendaraan_id) && !x.deleted_at);
     if (!v) return apiError(res, 404, 'NOT_FOUND', 'Kendaraan tidak ditemukan.');
+    if (setuju_sk !== true) {
+      return apiError(res, 400, 'CONSENT_REQUIRED', 'Centang persetujuan Syarat & Ketentuan Sewa sebelum membuat reservasi.');
+    }
 
     const reqStartMs = ms(waktu_mulai);
     const reqEndMs = ms(waktu_selesai);
@@ -922,6 +961,19 @@ app.post('/api/reservasi', limiter('reservasi', 30, 10 * 60_000), async (req, re
     if (pricing.kuponError) {
       return apiError(res, 422, 'INVALID_COUPON', pricing.kuponError);
     }
+    let services;
+    try {
+      services = computeServices(db.pengaturan_sistem, {
+        durasiHari: pricing.durasiHari,
+        layananAntar: req.body.layanan_antar,
+        alamatAntar: req.body.alamat_antar,
+        layananJemput: req.body.layanan_jemput,
+        alamatJemput: req.body.alamat_jemput,
+        addons: req.body.addons
+      });
+    } catch (e) {
+      return apiError(res, 422, e.code || 'INVALID_SERVICE', e.message);
+    }
 
     if (pricing.kupon) pricing.kupon.kuota_terpakai += 1;
 
@@ -952,7 +1004,19 @@ app.post('/api/reservasi', limiter('reservasi', 30, 10 * 60_000), async (req, re
       grace_period_menit_snapshot: Number(db.pengaturan_sistem.grace_period_menit),
       persen_denda_per_jam_snapshot: Number(db.pengaturan_sistem.persen_denda_per_jam),
       persen_cap_denda_snapshot: Number(db.pengaturan_sistem.persen_cap_denda_harian),
-      total_biaya_sewa: pricing.totalBiayaSewa,
+      total_biaya_sewa: pricing.totalBiayaSewa + services.biayaAntarJemput + services.biayaAddon,
+      layanan_antar: services.layananAntar,
+      alamat_antar: services.alamatAntar,
+      layanan_jemput: services.layananJemput,
+      alamat_jemput: services.alamatJemput,
+      biaya_antar_jemput_snapshot: services.biayaAntarJemput,
+      addon_snapshot: services.addonLines,
+      biaya_addon_snapshot: services.biayaAddon,
+      biaya_addon_harian_snapshot: services.biayaAddonHarian,
+      deposit_jaminan_snapshot: services.depositJaminan,
+      status_deposit: 'belum_diterima',
+      deposit_dipotong: 0,
+      setuju_sk_at: nowIso,
       status_reservasi: 'menunggu_pembayaran',
       jenis_pembatalan: null,
       alasan_batal: null,
@@ -1109,7 +1173,8 @@ app.post('/api/reservasi/:id/perpanjangan', async (req, res) => {
       denganSupir: r.dengan_supir,
       supirTarif: r.tarif_supir_snapshot
     });
-    const biayaTambahan = (tambahanHari * r.tarif_harian_snapshot) + (r.dengan_supir ? tambahanHari * r.tarif_supir_snapshot : 0) + extPricing.peakPenyesuaian;
+    const biayaTambahan = (tambahanHari * r.tarif_harian_snapshot) + (r.dengan_supir ? tambahanHari * r.tarif_supir_snapshot : 0) + extPricing.peakPenyesuaian
+      + tambahanHari * Number(r.biaya_addon_harian_snapshot || 0);
 
     const ext = {
       id: nextId(db, 'perpanjangan_sewa'),
@@ -2023,6 +2088,9 @@ app.post('/api/admin/reservasi', async (req, res) => {
       persen_denda_per_jam_snapshot: Number(db.pengaturan_sistem.persen_denda_per_jam),
       persen_cap_denda_snapshot: Number(db.pengaturan_sistem.persen_cap_denda_harian),
       total_biaya_sewa: pricing.totalBiayaSewa,
+      deposit_jaminan_snapshot: Number(db.pengaturan_sistem.deposit_jaminan || 0),
+      status_deposit: 'belum_diterima',
+      deposit_dipotong: 0,
       status_reservasi: direct_confirm ? 'dikonfirmasi' : 'menunggu_pembayaran',
       jenis_pembatalan: null,
       alasan_batal: null,
@@ -2144,7 +2212,11 @@ app.post('/api/admin/reservasi/:id/checkout', async (req, res) => {
       return apiError(res, 409, 'VEHICLE_NOT_READY', 'Unit masih berstatus dalam perawatan atau nonaktif. Selesaikan perawatan atau Reassign unit dahulu.');
     }
 
-    const { odometer_awal = v.odometer_terakhir, level_bbm_awal = 'penuh', kondisi_awal = 'Kondisi baik dan lengkap' } = req.body || {};
+    const { odometer_awal = v.odometer_terakhir, level_bbm_awal = 'penuh', kondisi_awal = 'Kondisi baik dan lengkap', deposit_diterima } = req.body || {};
+    // The security deposit is collected at hand-over; it is held, not counted as revenue.
+    if (Number(r.deposit_jaminan_snapshot || 0) > 0 && deposit_diterima !== true) {
+      return apiError(res, 422, 'DEPOSIT_REQUIRED', `Terima deposit jaminan ${Number(r.deposit_jaminan_snapshot).toLocaleString('id-ID')} dari pelanggan lalu centang konfirmasinya sebelum serah terima unit.`);
+    }
     if (Number(odometer_awal) < v.odometer_terakhir) {
       return apiError(res, 422, 'INVALID_ODOMETER', `Odometer awal (${odometer_awal}) tidak boleh lebih kecil dari odometer terakhir unit (${v.odometer_terakhir}).`);
     }
@@ -2152,6 +2224,10 @@ app.post('/api/admin/reservasi/:id/checkout', async (req, res) => {
     v.odometer_terakhir = Number(odometer_awal);
     r.status_reservasi = 'sedang_disewa';
     r.updated_at = new Date().toISOString();
+    if (Number(r.deposit_jaminan_snapshot || 0) > 0) {
+      r.status_deposit = 'diterima';
+      r.deposit_diterima_at = r.updated_at;
+    }
     const co = {
       id: nextId(db, 'checkout_kendaraan'),
       reservasi_id: r.id,
@@ -2196,6 +2272,9 @@ app.post('/api/admin/reservasi/:id/pengembalian', async (req, res) => {
     if (Number(odometer_akhir) < minOdo) {
       return apiError(res, 422, 'INVALID_ODOMETER', `Odometer akhir (${odometer_akhir}) tidak boleh lebih kecil dari odometer awal (${minOdo}).`);
     }
+    if (!['baik', 'perlu_perawatan', 'rusak'].includes(kondisi_akhir)) {
+      return apiError(res, 422, 'INVALID_CONDITION', 'Kondisi akhir harus baik, perlu_perawatan, atau rusak.');
+    }
     if ((Number(biaya_kerusakan) > 0 || kondisi_akhir !== 'baik') && String(catatan_kerusakan).trim().length < 5) {
       return apiError(res, 422, 'DAMAGE_NOTE_REQUIRED', 'Catatan kerusakan minimal 5 karakter wajib diisi bila ada kerusakan atau biaya tambahan.');
     }
@@ -2217,8 +2296,29 @@ app.post('/api/admin/reservasi/:id/pengembalian', async (req, res) => {
     });
 
     const totalTambahan = dendaKeterlambatan + Number(biaya_kerusakan || 0);
+    const depositDitahan = r.status_deposit === 'diterima' ? Number(r.deposit_jaminan_snapshot || 0) : 0;
+    if (metode_pelunasan === 'potong_deposit' && totalTambahan > depositDitahan) {
+      return apiError(res, 422, 'DEPOSIT_INSUFFICIENT', `Tagihan tambahan melebihi deposit yang ditahan (${depositDitahan.toLocaleString('id-ID')}). Pilih pelunasan tunai atau via portal.`);
+    }
     let statusPelunasan = 'tidak_ada';
-    if (totalTambahan > 0) {
+    if (totalTambahan > 0 && metode_pelunasan === 'potong_deposit') {
+      statusPelunasan = 'lunas';
+      r.deposit_dipotong = totalTambahan;
+      db.pembayaran.push({
+        id: nextId(db, 'pembayaran'),
+        reservasi_id: r.id,
+        perpanjangan_id: null,
+        jenis_tagihan: 'denda_pengembalian',
+        metode_simulasi: 'tunai_simulasi',
+        jumlah: totalTambahan,
+        status_pembayaran: 'lunas',
+        kode_referensi: `REF-${r.kode_booking}-FINE-DEP`,
+        idempotency_key: `fine-deposit-${r.id}`,
+        waktu_bayar: new Date().toISOString(),
+        catatan: 'Denda/kerusakan dipotong dari deposit jaminan',
+        created_at: new Date().toISOString()
+      });
+    } else if (totalTambahan > 0) {
       statusPelunasan = metode_pelunasan === 'tunai' ? 'lunas' : 'belum_lunas';
       if (metode_pelunasan === 'tunai') {
         db.pembayaran.push({
@@ -2241,6 +2341,14 @@ app.post('/api/admin/reservasi/:id/pengembalian', async (req, res) => {
     v.odometer_terakhir = Number(odometer_akhir);
     r.status_reservasi = 'selesai';
     r.updated_at = new Date().toISOString();
+    if (depositDitahan > 0) {
+      const kembali = depositDitahan - Number(r.deposit_dipotong || 0);
+      r.status_deposit = 'dikembalikan';
+      r.deposit_dikembalikan_at = r.updated_at;
+      r.catatan_deposit = Number(r.deposit_dipotong || 0) > 0
+        ? `Dipotong ${Number(r.deposit_dipotong).toLocaleString('id-ID')} untuk denda/kerusakan; dikembalikan ${kembali.toLocaleString('id-ID')}.`
+        : `Dikembalikan utuh ${kembali.toLocaleString('id-ID')}.`;
+    }
 
     const ret = {
       id: nextId(db, 'pengembalian'),
@@ -2268,7 +2376,7 @@ app.post('/api/admin/reservasi/:id/pengembalian', async (req, res) => {
         .map((x) => ({ id: x.id, kode_booking: x.kode_booking, waktu_mulai: x.waktu_mulai }));
     }
 
-    logAudit(db, admin.id, 'RETURN_UNIT', 'reservasi', r.id, { menitTerlambat, totalTambahan, statusPelunasan });
+    logAudit(db, admin.id, 'RETURN_UNIT', 'reservasi', r.id, { menitTerlambat, totalTambahan, statusPelunasan, deposit_dipotong: Number(r.deposit_dipotong || 0) });
     saveDb(db);
     res.json({ reservasi: enrichReservation(db, r), future_conflicts: futureConflicts });
   });
@@ -2448,9 +2556,10 @@ app.put('/api/admin/pengaturan', async (req, res) => {
       max_pending_per_user: [1, 10],
       batas_batal_mandiri_jam: [0, 720],
       interval_servis_km: [500, 100_000],
-      peringatan_pajak_hari: [1, 365]
+      peringatan_pajak_hari: [1, 365],
+      ...BUSINESS_NUMERIC_LIMITS
     };
-    const TEXT = { nama_rental: 80, kebijakan_refund_teks: 1000, jam_buka: 5, jam_tutup: 5, no_wa_admin: 20 };
+    const TEXT = { nama_rental: 80, kebijakan_refund_teks: 1000, jam_buka: 5, jam_tutup: 5, no_wa_admin: 20, ...BUSINESS_TEXT_LIMITS };
     const changes = {};
     for (const [k, v] of Object.entries(body)) {
       if (NUMERIC[k]) {

@@ -331,3 +331,23 @@ END $$;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS wajib_ganti_password BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE pembayaran DROP CONSTRAINT IF EXISTS pembayaran_metode_simulasi_check;
 ALTER TABLE pembayaran ADD CONSTRAINT pembayaran_metode_simulasi_check CHECK (metode_simulasi IN ('qris', 'virtual_account', 'transfer_bank', 'tunai_simulasi', 'simulasi_refund', 'midtrans'));
+
+-- 18. DriveFive v2: layanan antar-jemput, add-on, deposit jaminan, persetujuan S&K / privasi.
+--     Idempoten; dijalankan ulang otomatis bila kolom belum ada (lihat schemaReady di server/db.js).
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS layanan_antar BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS alamat_antar TEXT;
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS layanan_jemput BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS alamat_jemput TEXT;
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS biaya_antar_jemput_snapshot NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (biaya_antar_jemput_snapshot >= 0);
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS addon_snapshot JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS biaya_addon_snapshot NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (biaya_addon_snapshot >= 0);
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS biaya_addon_harian_snapshot NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (biaya_addon_harian_snapshot >= 0);
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS deposit_jaminan_snapshot NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (deposit_jaminan_snapshot >= 0);
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS status_deposit VARCHAR(20) NOT NULL DEFAULT 'belum_diterima'
+  CHECK (status_deposit IN ('belum_diterima', 'diterima', 'dikembalikan'));
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS deposit_dipotong NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (deposit_dipotong >= 0);
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS catatan_deposit TEXT;
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS deposit_diterima_at TIMESTAMPTZ;
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS deposit_dikembalikan_at TIMESTAMPTZ;
+ALTER TABLE reservasi ADD COLUMN IF NOT EXISTS setuju_sk_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS setuju_privasi_at TIMESTAMPTZ;

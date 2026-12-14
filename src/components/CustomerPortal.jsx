@@ -25,7 +25,7 @@ import {
 import QrCodeSvg from './QrCodeSvg';
 
 export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams = null, showDemo = false }) {
-  const [form, setForm] = useState({ nama: '', email: resetParams?.email || '', password: '', no_hp: '', new_password: '' });
+  const [form, setForm] = useState({ nama: '', email: resetParams?.email || '', password: '', no_hp: '', new_password: '', setuju_privasi: false });
   const hasResetToken = Boolean(resetParams?.token);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -44,7 +44,7 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
       } else if (mode === 'register') {
         const res = await apiRequest('/api/auth/register', {
           method: 'POST',
-          body: { nama: form.nama, email: form.email, password: form.password, no_hp: form.no_hp }
+          body: { nama: form.nama, email: form.email, password: form.password, no_hp: form.no_hp, setuju_privasi: form.setuju_privasi }
         });
         onSuccess(res);
       } else if (hasResetToken) {
@@ -139,6 +139,15 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
               <input id="auth-pass" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} className="input-control" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={mode === 'register' ? 8 : undefined} />
             </div>
           )}
+          {mode === 'register' && (
+            <label htmlFor="auth-privasi" className="check-row">
+              <input id="auth-privasi" type="checkbox" required checked={form.setuju_privasi} onChange={(e) => setForm({ ...form, setuju_privasi: e.target.checked })} />
+              <span style={{ fontSize: '0.88rem' }}>
+                Saya menyetujui <a href="/#syarat" target="_blank" rel="noreferrer">Syarat & Ketentuan</a> dan{' '}
+                <a href="/#privasi" target="_blank" rel="noreferrer">Kebijakan Privasi</a>, termasuk pemrosesan foto KTP/SIM untuk verifikasi sewa.
+              </span>
+            </label>
+          )}
           {mode === 'reset' && hasResetToken && (
             <div className="field-group">
               <label htmlFor="auth-new-pass" className="field-label">Password Baru (min 8 karakter)</label>
@@ -185,6 +194,16 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
   const [denganSupir, setDenganSupir] = useState(false);
   const [kodePromo, setKodePromo] = useState('');
   const [catatan, setCatatan] = useState('');
+  const [antar, setAntar] = useState(false);
+  const [alamatAntar, setAlamatAntar] = useState('');
+  const [jemput, setJemput] = useState(false);
+  const [alamatJemput, setAlamatJemput] = useState('');
+  const [addons, setAddons] = useState([]);
+  const [setujuSk, setSetujuSk] = useState(false);
+  const [showTerms, setShowTerms] = useState(false);
+  const addonKatalog = bootstrap?.addon_katalog || [];
+  const cfg = bootstrap?.pengaturan || {};
+  const toggleAddon = (kode) => setAddons((list) => (list.includes(kode) ? list.filter((k) => k !== kode) : [...list, kode]));
   const [estimate, setEstimate] = useState(null);
   const [error, setError] = useState('');
   const [errorCode, setErrorCode] = useState('');
@@ -201,7 +220,10 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
           waktu_mulai: localWibInputToIso(mulai),
           waktu_selesai: localWibInputToIso(selesai),
           dengan_supir: denganSupir,
-          kode_promo: kodePromo
+          kode_promo: kodePromo,
+          layanan_antar: antar,
+          layanan_jemput: jemput,
+          addons
         }
       });
       setEstimate(data);
@@ -214,7 +236,7 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
 
   useEffect(() => {
     if (vehicle && mulai && selesai) loadEstimate();
-  }, [vehicle?.id, mulai, selesai, denganSupir]);
+  }, [vehicle?.id, mulai, selesai, denganSupir, antar, jemput, addons.join(',')]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -229,7 +251,13 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
           waktu_selesai: localWibInputToIso(selesai),
           dengan_supir: denganSupir,
           kode_promo: kodePromo,
-          catatan_pelanggan: catatan
+          catatan_pelanggan: catatan,
+          layanan_antar: antar,
+          alamat_antar: alamatAntar,
+          layanan_jemput: jemput,
+          alamat_jemput: alamatJemput,
+          addons,
+          setuju_sk: setujuSk
         }
       });
       onCreated(res.reservasi);
@@ -297,11 +325,42 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
 
           <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-end' }}>
             <div className="field-group" style={{ flex: 1 }}>
-              <label htmlFor="co-promo" className="field-label">Kode Kupon Promo (Opsional: HEMAT10 / D5BARU)</label>
+              <label htmlFor="co-promo" className="field-label">Kode Kupon Promo (Opsional, misalnya HEMAT10 / DRIVEBARU)</label>
               <input id="co-promo" className="input-control" value={kodePromo} onChange={(e) => setKodePromo(e.target.value)} placeholder="Masukkan kode promo" />
             </div>
             <button type="button" className="btn-outline-pill" onClick={loadEstimate}>Terapkan</button>
           </div>
+
+          <fieldset className="field-group" style={{ border: 0, padding: 0, margin: 0, gap: '10px' }}>
+            <legend className="field-label">Antar-Jemput Unit (area {cfg.area_layanan || 'dalam kota'})</legend>
+            <label htmlFor="co-antar" className="check-row">
+              <input id="co-antar" type="checkbox" checked={antar} onChange={(e) => setAntar(e.target.checked)} />
+              <span>Antar unit ke alamat saya (+{formatRupiah(cfg.biaya_antar ?? 0)})</span>
+            </label>
+            {antar && (
+              <input aria-label="Alamat antar" className="input-control" value={alamatAntar} onChange={(e) => setAlamatAntar(e.target.value)} placeholder="Alamat lengkap, patokan, atau nama stasiun/bandara" required minLength={10} maxLength={300} />
+            )}
+            <label htmlFor="co-jemput" className="check-row">
+              <input id="co-jemput" type="checkbox" checked={jemput} onChange={(e) => setJemput(e.target.checked)} />
+              <span>Jemput unit dari alamat saya saat selesai (+{formatRupiah(cfg.biaya_jemput ?? 0)})</span>
+            </label>
+            {jemput && (
+              <input aria-label="Alamat jemput" className="input-control" value={alamatJemput} onChange={(e) => setAlamatJemput(e.target.value)} placeholder="Alamat pengembalian unit" required minLength={10} maxLength={300} />
+            )}
+            {!antar && !jemput && <span className="muted-sm">Tanpa antar-jemput, unit diambil dan dikembalikan di garasi: {cfg.alamat_garasi}.</span>}
+          </fieldset>
+
+          {addonKatalog.length > 0 && (
+            <fieldset className="field-group" style={{ border: 0, padding: 0, margin: 0, gap: '10px' }}>
+              <legend className="field-label">Layanan Tambahan (Opsional)</legend>
+              {addonKatalog.map((a) => (
+                <label key={a.kode} htmlFor={`co-addon-${a.kode}`} className="check-row">
+                  <input id={`co-addon-${a.kode}`} type="checkbox" checked={addons.includes(a.kode)} onChange={() => toggleAddon(a.kode)} />
+                  <span>{a.nama} (+{formatRupiah(a.harga)}{a.per_hari ? ' / hari' : ''})</span>
+                </label>
+              ))}
+            </fieldset>
+          )}
 
           <div className="field-group">
             <label htmlFor="co-note" className="field-label">Catatan Perjalanan (Opsional)</label>
@@ -330,7 +389,17 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
             </div>
           )}
 
-          <button type="submit" className="btn-emerald-pill" disabled={submitting || !estimate}>
+          <label htmlFor="co-sk" className="check-row">
+            <input id="co-sk" type="checkbox" checked={setujuSk} onChange={(e) => setSetujuSk(e.target.checked)} required />
+            <span>
+              Saya telah membaca dan menyetujui{' '}
+              <button type="button" className="link-btn" onClick={() => setShowTerms((v) => !v)} aria-expanded={showTerms}>Syarat & Ketentuan Sewa</button>
+              , termasuk deposit jaminan, denda keterlambatan, dan tanggung jawab atas kerusakan.
+            </span>
+          </label>
+          {showTerms && <RentalTermsSummary cfg={cfg} />}
+
+          <button type="submit" className="btn-emerald-pill" disabled={submitting || !estimate || !setujuSk}>
             <span>{submitting ? 'Mengunci Unit & Membuat Reservasi...' : 'Buat Reservasi & Kunci Unit 30 Menit'}</span>
           </button>
         </form>
@@ -368,10 +437,36 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
                 </div>
               )}
               {estimate.kuponError && <div className="alert-banner alert-warning">{estimate.kuponError}</div>}
+              {estimate.biayaAntar > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Antar Unit</span>
+                  <strong className="tabular-nums">+{formatRupiah(estimate.biayaAntar)}</strong>
+                </div>
+              )}
+              {estimate.biayaJemput > 0 && (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>Jemput Unit</span>
+                  <strong className="tabular-nums">+{formatRupiah(estimate.biayaJemput)}</strong>
+                </div>
+              )}
+              {(estimate.addonLines || []).map((a) => (
+                <div key={a.kode} style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span>{a.nama}{a.per_hari ? ` (${estimate.durasiHari} hari)` : ''}</span>
+                  <strong className="tabular-nums">+{formatRupiah(a.subtotal)}</strong>
+                </div>
+              ))}
               <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '12px', borderTop: '2px solid var(--color-border)', fontSize: '1.15rem' }}>
-                <strong>Total Biaya Sewa</strong>
+                <strong>Total Dibayar Sekarang</strong>
                 <strong className="tabular-nums" style={{ color: 'var(--color-accent-strong)' }}>{formatRupiah(estimate.totalBiayaSewa)}</strong>
               </div>
+              {estimate.depositJaminan > 0 && (
+                <div className="alert-banner alert-info">
+                  <span>
+                    <strong>Deposit jaminan {formatRupiah(estimate.depositJaminan)}</strong> dibayar terpisah saat serah terima unit dan
+                    dikembalikan utuh saat unit kembali tanpa denda atau kerusakan.
+                  </span>
+                </div>
+              )}
             </div>
           ) : (
             <p style={{ color: 'var(--color-muted-foreground)' }}>Pilih waktu mulai dan selesai minimal 24 jam untuk melihat rincian harga.</p>
@@ -384,6 +479,23 @@ export function CheckoutView({ vehicle, initialStart, initialEnd, user, bootstra
         </aside>
       </div>
     </main>
+  );
+}
+
+// Short, plain-language rental terms shown at checkout. The full text lives on the landing page.
+function RentalTermsSummary({ cfg }) {
+  return (
+    <div className="panel-card" style={{ fontSize: '0.88rem', background: 'var(--color-surface-subtle)' }}>
+      <ol style={{ paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <li>Penyewa wajib menunjukkan KTP asli; untuk Lepas Kunci juga SIM A aktif. Data dipakai hanya untuk verifikasi sewa.</li>
+        <li>Deposit jaminan {formatRupiah(cfg.deposit_jaminan ?? 0)} diserahkan saat serah terima dan dikembalikan saat unit kembali, dikurangi denda atau biaya kerusakan bila ada.</li>
+        <li>Keterlambatan melewati {cfg.grace_period_menit ?? 60} menit dikenakan denda {cfg.persen_denda_per_jam ?? 15}% tarif harian per jam (maks. {cfg.persen_cap_denda_harian ?? 125}% per 24 jam).</li>
+        <li>Unit dikembalikan dengan level BBM sama seperti saat diambil; kekurangan BBM ditagihkan.</li>
+        <li>Kerusakan, kehilangan, atau tilang selama masa sewa menjadi tanggung jawab penyewa. Add-on Proteksi Ekstra menanggung kerusakan ringan maks. Rp 1 jt.</li>
+        <li>Unit dilarang dipindahtangankan, disewakan ulang, dipakai balap, atau membawa muatan terlarang.</li>
+        <li>{cfg.kebijakan_refund_teks}</li>
+      </ol>
+    </div>
   );
 }
 
@@ -594,6 +706,15 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
             <div><strong>Jadwal Kembali:</strong> {formatWib(reservation.waktu_selesai)}</div>
             <div><strong>Layanan:</strong> {reservation.dengan_supir ? `Dengan Supir (${reservation.supir?.nama || 'Ditugaskan'})` : 'Lepas Kunci'}</div>
             <div><strong>Total Sewa Kontrak:</strong> <span className="tabular-nums">{formatRupiah(reservation.total_biaya_sewa)}</span></div>
+            {reservation.layanan_antar && <div><strong>Antar ke:</strong> {reservation.alamat_antar}</div>}
+            {reservation.layanan_jemput && <div><strong>Jemput dari:</strong> {reservation.alamat_jemput}</div>}
+            {reservation.addon_snapshot?.length > 0 && <div><strong>Layanan Tambahan:</strong> {reservation.addon_snapshot.map((a) => a.nama).join(', ')}</div>}
+            {Number(reservation.deposit_jaminan_snapshot) > 0 && (
+              <div>
+                <strong>Deposit Jaminan:</strong> <span className="tabular-nums">{formatRupiah(reservation.deposit_jaminan_snapshot)}</span>{' '}
+                ({{ belum_diterima: 'dibayar saat serah terima', diterima: 'ditahan selama sewa', dikembalikan: reservation.catatan_deposit || 'dikembalikan' }[reservation.status_deposit] || '-'})
+              </div>
+            )}
             {reservation.pengembalian && (
               <div><strong>Tagihan Denda/Kerusakan:</strong> <span className="tabular-nums">{formatRupiah(reservation.pengembalian.total_tagihan_tambahan)} ({reservation.pengembalian.status_pelunasan_tambahan})</span></div>
             )}

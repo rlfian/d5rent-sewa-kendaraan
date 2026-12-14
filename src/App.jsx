@@ -141,6 +141,15 @@ export default function App() {
     runSearch();
   }, []);
 
+  // Deep links such as /#syarat (from the sign-up consent) land on the right section
+  // once the landing page has rendered.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    if (!bootstrap || !id) return;
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 120);
+    return () => clearTimeout(t);
+  }, [Boolean(bootstrap)]);
+
   const handleNavSection = (anchorId) => {
     if (view !== 'landing') {
       setView('landing');
@@ -291,6 +300,12 @@ export default function App() {
             </button>
             <button type="button" className="nav-link-item" onClick={() => handleNavSection('ulasan')}>
               Ulasan
+            </button>
+            <button type="button" className="nav-link-item" onClick={() => handleNavSection('faq')}>
+              FAQ
+            </button>
+            <button type="button" className="nav-link-item" onClick={() => handleNavSection('lokasi')}>
+              Lokasi
             </button>
             {user && (
               <button
@@ -499,9 +514,16 @@ export default function App() {
               <strong>{rentalCfg.nama_rental || 'DriveFive'}</strong>
             </div>
             <p className="muted-sm">
-              Operasional {rentalCfg.jam_buka || '07:00'} hingga {rentalCfg.jam_tutup || '21:00'} WIB. Jeda inspeksi armada {rentalCfg.buffer_time_menit || 180} menit antar sewa.
+              Layanan setiap hari {rentalCfg.jam_buka || '07:00'}–{rentalCfg.jam_tutup || '21:00'} WIB. {rentalCfg.alamat_garasi}
             </p>
             <p className="muted-sm">{rentalCfg.kebijakan_refund_teks}</p>
+            <p className="muted-sm">
+              <a href="/#syarat" onClick={(e) => { e.preventDefault(); handleNavSection('syarat'); }}>Syarat & Ketentuan</a>
+              {' · '}
+              <a href="/#privasi" onClick={(e) => { e.preventDefault(); handleNavSection('privasi'); }}>Kebijakan Privasi</a>
+              {' · '}
+              <a href="/#faq" onClick={(e) => { e.preventDefault(); handleNavSection('faq'); }}>FAQ</a>
+            </p>
           </div>
           <div className="row-wrap">
             <a href={waAdminHref} target="_blank" rel="noreferrer" className="btn-outline-pill">

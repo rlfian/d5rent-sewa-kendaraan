@@ -113,7 +113,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
   });
 
   const [checkoutTarget, setCheckoutTarget] = useState(null);
-  const [checkoutForm, setCheckoutForm] = useState({ odometer_awal: '', level_bbm_awal: 'penuh', kondisi_awal: 'Kondisi baik dan lengkap' });
+  const [checkoutForm, setCheckoutForm] = useState({ odometer_awal: '', level_bbm_awal: 'penuh', kondisi_awal: 'Kondisi baik dan lengkap', deposit_diterima: false });
 
   const [returnTarget, setReturnTarget] = useState(null);
   const [returnForm, setReturnForm] = useState({
@@ -361,7 +361,8 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
         body: {
           odometer_awal: Number(checkoutForm.odometer_awal),
           level_bbm_awal: checkoutForm.level_bbm_awal,
-          kondisi_awal: checkoutForm.kondisi_awal
+          kondisi_awal: checkoutForm.kondisi_awal,
+          deposit_diterima: Boolean(checkoutForm.deposit_diterima)
         }
       });
       onNotify(`Unit untuk ${checkoutTarget.kode_booking} resmi diserahkan.`, 'success');
@@ -951,6 +952,10 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                         </td>
                         <td>
                           <div className="tabular-nums"><strong>{formatRupiah(r.total_biaya_sewa)}</strong></div>
+                          {Number(r.deposit_jaminan_snapshot) > 0 && (
+                            <div className="muted-sm">Deposit {formatRupiah(r.deposit_jaminan_snapshot)}: {{ belum_diterima: 'belum diterima', diterima: 'ditahan', dikembalikan: 'dikembalikan' }[r.status_deposit] || '-'}</div>
+                          )}
+                          {(r.layanan_antar || r.layanan_jemput) && <div className="muted-sm">{[r.layanan_antar && 'Antar', r.layanan_jemput && 'Jemput'].filter(Boolean).join(' + ')}</div>}
                           <span className={badgeClassFor(r.is_overdue ? 'overdue' : r.status_reservasi)}>
                             {r.is_overdue ? 'Overdue' : labelFor(r.status_reservasi)}
                           </span>
@@ -970,7 +975,8 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                                     setCheckoutForm({
                                       odometer_awal: String(r.kendaraan?.odometer_terakhir || 0),
                                       level_bbm_awal: 'penuh',
-                                      kondisi_awal: 'Kondisi baik dan lengkap'
+                                      kondisi_awal: 'Kondisi baik dan lengkap',
+                                      deposit_diterima: false
                                     });
                                   }}
                                 >
@@ -1009,7 +1015,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                                     kondisi_akhir: 'baik',
                                     catatan_kerusakan: '',
                                     biaya_kerusakan: '0',
-                                    metode_pelunasan: 'tunai',
+                                    metode_pelunasan: r.status_deposit === 'diterima' && Number(r.deposit_jaminan_snapshot) > 0 ? 'potong_deposit' : 'tunai',
                                     alihkan_ke_perawatan: false
                                   });
                                 }}
@@ -1902,6 +1908,43 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                       <input id="cfg-denda" type="number" className="input-control" value={pengaturan.persen_denda_per_jam ?? 15} onChange={(e) => setPengaturan((p) => ({ ...p, persen_denda_per_jam: Number(e.target.value) }))} />
                     </div>
                   </div>
+                  <h4 style={{ marginTop: '8px' }}>Deposit, Antar-Jemput & Layanan Tambahan</h4>
+                  <div className="form-grid-3">
+                    <div className="field-group">
+                      <label htmlFor="cfg-deposit" className="field-label">Deposit Jaminan per Sewa (Rp)</label>
+                      <input id="cfg-deposit" type="number" min="0" className="input-control" value={pengaturan.deposit_jaminan ?? 500000} onChange={(e) => setPengaturan((p) => ({ ...p, deposit_jaminan: Number(e.target.value) }))} />
+                    </div>
+                    <div className="field-group">
+                      <label htmlFor="cfg-antar" className="field-label">Biaya Antar Unit (Rp)</label>
+                      <input id="cfg-antar" type="number" min="0" className="input-control" value={pengaturan.biaya_antar ?? 75000} onChange={(e) => setPengaturan((p) => ({ ...p, biaya_antar: Number(e.target.value) }))} />
+                    </div>
+                    <div className="field-group">
+                      <label htmlFor="cfg-jemput" className="field-label">Biaya Jemput Unit (Rp)</label>
+                      <input id="cfg-jemput" type="number" min="0" className="input-control" value={pengaturan.biaya_jemput ?? 75000} onChange={(e) => setPengaturan((p) => ({ ...p, biaya_jemput: Number(e.target.value) }))} />
+                    </div>
+                    <div className="field-group">
+                      <label htmlFor="cfg-addon-kursi" className="field-label">Add-on Kursi Anak / Hari (Rp)</label>
+                      <input id="cfg-addon-kursi" type="number" min="0" className="input-control" value={pengaturan.harga_addon_kursi_anak ?? 35000} onChange={(e) => setPengaturan((p) => ({ ...p, harga_addon_kursi_anak: Number(e.target.value) }))} />
+                    </div>
+                    <div className="field-group">
+                      <label htmlFor="cfg-addon-proteksi" className="field-label">Add-on Proteksi Ekstra / Hari (Rp)</label>
+                      <input id="cfg-addon-proteksi" type="number" min="0" className="input-control" value={pengaturan.harga_addon_proteksi ?? 50000} onChange={(e) => setPengaturan((p) => ({ ...p, harga_addon_proteksi: Number(e.target.value) }))} />
+                    </div>
+                    <div className="field-group">
+                      <label htmlFor="cfg-addon-etoll" className="field-label">Add-on Kartu e-Toll (Rp)</label>
+                      <input id="cfg-addon-etoll" type="number" min="0" className="input-control" value={pengaturan.harga_addon_etoll ?? 100000} onChange={(e) => setPengaturan((p) => ({ ...p, harga_addon_etoll: Number(e.target.value) }))} />
+                    </div>
+                  </div>
+                  <div className="form-grid-2">
+                    <div className="field-group">
+                      <label htmlFor="cfg-alamat" className="field-label">Alamat Garasi / Kantor (tampil di halaman depan)</label>
+                      <input id="cfg-alamat" className="input-control" maxLength={200} value={pengaturan.alamat_garasi || ''} onChange={(e) => setPengaturan((p) => ({ ...p, alamat_garasi: e.target.value }))} />
+                    </div>
+                    <div className="field-group">
+                      <label htmlFor="cfg-area" className="field-label">Area Layanan Antar-Jemput</label>
+                      <input id="cfg-area" className="input-control" maxLength={200} value={pengaturan.area_layanan || ''} onChange={(e) => setPengaturan((p) => ({ ...p, area_layanan: e.target.value }))} />
+                    </div>
+                  </div>
                   <div className="field-group">
                     <label htmlFor="cfg-refund" className="field-label">Teks Kebijakan Pembatalan & Refund</label>
                     <textarea id="cfg-refund" className="input-control" rows={2} value={pengaturan.kebijakan_refund_teks || ''} onChange={(e) => setPengaturan((p) => ({ ...p, kebijakan_refund_teks: e.target.value }))} />
@@ -2048,6 +2091,20 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                 <label htmlFor="co-kondisi" className="field-label">Catatan Kondisi Fisik Awal</label>
                 <textarea id="co-kondisi" className="input-control" rows={2} value={checkoutForm.kondisi_awal} onChange={(e) => setCheckoutForm((p) => ({ ...p, kondisi_awal: e.target.value }))} />
               </div>
+              {Number(checkoutTarget.deposit_jaminan_snapshot) > 0 && (
+                <label htmlFor="co-deposit" className="alert-banner alert-warning" style={{ cursor: 'pointer' }}>
+                  <input id="co-deposit" type="checkbox" required checked={checkoutForm.deposit_diterima} onChange={(e) => setCheckoutForm((p) => ({ ...p, deposit_diterima: e.target.checked }))} />
+                  <span>Deposit jaminan <strong className="tabular-nums">{formatRupiah(checkoutTarget.deposit_jaminan_snapshot)}</strong> sudah diterima dari pelanggan (dikembalikan saat unit kembali).</span>
+                </label>
+              )}
+              {(checkoutTarget.layanan_antar || checkoutTarget.addon_snapshot?.length > 0) && (
+                <div className="alert-banner alert-info">
+                  <span>
+                    {checkoutTarget.layanan_antar && <>Antar ke: <strong>{checkoutTarget.alamat_antar}</strong>. </>}
+                    {checkoutTarget.addon_snapshot?.length > 0 && <>Siapkan: {checkoutTarget.addon_snapshot.map((a) => a.nama).join(', ')}.</>}
+                  </span>
+                </div>
+              )}
               <button type="submit" className="btn-emerald-pill">Konfirmasi Serah Terima</button>
             </form>
           </div>
@@ -2090,9 +2147,8 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                   <label htmlFor="ret-kondisi" className="field-label">Kondisi Fisik</label>
                   <select id="ret-kondisi" className="select-control" value={returnForm.kondisi_akhir} onChange={(e) => setReturnForm((p) => ({ ...p, kondisi_akhir: e.target.value }))}>
                     <option value="baik">Baik / Tanpa Cacat Baru</option>
-                    <option value="lecet_ringan">Lecet Ringan</option>
-                    <option value="rusak_sedang">Rusak Sedang</option>
-                    <option value="rusak_berat">Rusak Berat</option>
+                    <option value="perlu_perawatan">Lecet / Perlu Perawatan Ringan</option>
+                    <option value="rusak">Rusak (Perlu Perbaikan)</option>
                   </select>
                 </div>
                 <div className="field-group">
@@ -2104,6 +2160,9 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                   <select id="ret-metode" className="select-control" value={returnForm.metode_pelunasan} onChange={(e) => setReturnForm((p) => ({ ...p, metode_pelunasan: e.target.value }))}>
                     <option value="tunai">Lunas Tunai di Loket</option>
                     <option value="portal">Kirim Tagihan ke Portal Pelanggan</option>
+                    {returnTarget.status_deposit === 'diterima' && Number(returnTarget.deposit_jaminan_snapshot) > 0 && (
+                      <option value="potong_deposit">Potong dari Deposit Jaminan</option>
+                    )}
                   </select>
                 </div>
               </div>
@@ -2122,6 +2181,17 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                 </div>
                 <strong className="tabular-nums">Total Tambahan: {formatRupiah(returnFinePreview.totalTambahan)}</strong>
               </div>
+              {returnTarget.status_deposit === 'diterima' && Number(returnTarget.deposit_jaminan_snapshot) > 0 && (
+                <div className="alert-banner alert-info">
+                  <span>
+                    Deposit ditahan {formatRupiah(returnTarget.deposit_jaminan_snapshot)}. Dikembalikan ke pelanggan:{' '}
+                    <strong className="tabular-nums">
+                      {formatRupiah(Math.max(0, Number(returnTarget.deposit_jaminan_snapshot) - (returnForm.metode_pelunasan === 'potong_deposit' ? returnFinePreview.totalTambahan : 0)))}
+                    </strong>
+                    {returnTarget.layanan_jemput && <> · Jemput unit di: <strong>{returnTarget.alamat_jemput}</strong></>}
+                  </span>
+                </div>
+              )}
               <button type="submit" className="btn-emerald-pill">Simpan Pengembalian</button>
             </form>
           </div>

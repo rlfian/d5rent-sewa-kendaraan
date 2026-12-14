@@ -229,7 +229,7 @@ function buildFullSeedData() {
     ],
     kupon_promo: [
       { id: 1, kode_promo: 'HEMAT10', nama_promo: 'Potongan 10% Semua Unit', tipe_diskon: 'persen', nilai_diskon: 10, maks_potongan: 150000, min_durasi_hari: 1, kuota_maks: 50, kuota_terpakai: 2, batas_per_user: 2, berlaku_mulai: h(-720), berlaku_selesai: h(720), aktif: true, deleted_at: null, created_at: h(-700) },
-      { id: 2, kode_promo: 'D5BARU', nama_promo: 'Potongan Langsung Rp 50.000', tipe_diskon: 'nominal', nilai_diskon: 50000, maks_potongan: null, min_durasi_hari: 2, kuota_maks: 20, kuota_terpakai: 0, batas_per_user: 1, berlaku_mulai: h(-720), berlaku_selesai: h(720), aktif: true, deleted_at: null, created_at: h(-700) }
+      { id: 2, kode_promo: 'DRIVEBARU', nama_promo: 'Potongan Langsung Rp 50.000', tipe_diskon: 'nominal', nilai_diskon: 50000, maks_potongan: null, min_durasi_hari: 2, kuota_maks: 20, kuota_terpakai: 0, batas_per_user: 1, berlaku_mulai: h(-720), berlaku_selesai: h(720), aktif: true, deleted_at: null, created_at: h(-700) }
     ],
     supir: [
       { id: 1, nama: 'Hendra Wijaya', no_hp: '6281311112222', no_sim: '880102000441', tarif_harian: 150000, status_supir: 'tersedia', deleted_at: null, created_at: h(-700) },

@@ -17,7 +17,18 @@ function check(name, cond, extra = '') {
   }
 }
 
+// DriveFive v2: registration/booking require explicit consent and hand-over requires
+// confirming the security deposit. Old scenarios send them implicitly.
+function withConsent(path, body) {
+  if (!body || typeof body !== 'object') return body;
+  if (path === '/api/auth/register' && body.setuju_privasi === undefined) return { ...body, setuju_privasi: true };
+  if (path === '/api/reservasi' && body.setuju_sk === undefined) return { ...body, setuju_sk: true };
+  if (/\/api\/admin\/reservasi\/\d+\/checkout$/.test(path) && body.deposit_diterima === undefined) return { ...body, deposit_diterima: true };
+  return body;
+}
+
 async function call(method, path, { body, cookie, headers = {} } = {}) {
+  body = withConsent(path, body);
   const h = { ...headers };
   if (body !== undefined) h['Content-Type'] = 'application/json';
   if (cookie) h.Cookie = cookie;

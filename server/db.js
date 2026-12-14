@@ -11,6 +11,7 @@ import pg from 'pg';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyBusinessDefaults } from './business.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const SCHEMA = process.env.DB_SCHEMA || 'd5rent';
@@ -113,6 +114,7 @@ async function loadSnapshot(client) {
   // Rebrand: databases seeded before the rename still hold the old default name.
   // Only the untouched default is mapped; a custom name set by the admin is kept.
   if (db.pengaturan_sistem.nama_rental === 'D5Rent') db.pengaturan_sistem.nama_rental = 'DriveFive';
+  applyBusinessDefaults(db.pengaturan_sistem);
 
   // Ascending order matches how the JSON store pushed rows; logs/notifications
   // were unshifted (newest first), so keep those descending.
@@ -231,17 +233,32 @@ export function markDirty(db) {
 
 // Create schema objects (idempotent DDL).
 // True when the d5rent tables already exist (used to auto-migrate on first boot).
+// Also false when the newest schema revision (DriveFive v2 columns) is missing,
+// so an existing production database is upgraded by re-running the idempotent schema.
 export async function schemaReady() {
-  const r = await getPool().query('SELECT to_regclass($1) AS t', [`${SCHEMA}.file_privat`]);
-  return Boolean(r.rows[0].t);
+  const r = await getPool().query(
+    `SELECT to_regclass($1) AS t,
+            EXISTS (SELECT 1 FROM information_schema.columns
+                     WHERE table_schema = $2 AND table_name = 'users' AND column_name = 'setuju_privasi_at') AS v2`,
+    [`${SCHEMA}.file_privat`, SCHEMA]
+  );
+  return Boolean(r.rows[0].t) && Boolean(r.rows[0].v2);
 }
 
 export async function migrate() {
   const client = await getPool().connect();
   try {
     const sql = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8');
+    // One transaction + advisory lock: concurrent serverless cold starts wait
+    // for each other instead of racing on the same DDL.
+    await client.query('BEGIN');
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('drivefive-migrate'))");
     await client.query(sql);
+    await client.query('COMMIT');
     columnCache = null;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
   } finally {
     client.release();
   }
