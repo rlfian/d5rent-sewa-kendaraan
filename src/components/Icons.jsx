@@ -1,100 +1,107 @@
-// DriveFive icon set. One place that decides how every icon looks, instead of
-// importing a default library glyph-by-glyph. Phosphor "duotone" gives the
-// brand a filled, two-tone mark (emerald tint on the fill layer) that reads as
-// ours rather than the thin-stroke default; utility chrome (close, menu, sign
-// out) stays "bold" so it reads as a control, not decoration. Domain glyphs are
-// chosen for what they mean in a rental: steering wheel = with driver, ID card
-// = KTP/SIM, gas pump = fuel level, CSV file = report export, WhatsApp = admin.
+// DriveFive icon set: Lucide line icons, the common, recognisable style used across
+// modern web apps. One consistent stroke (2px at 24px), no tinted duotone fills, so
+// every icon reads as a plain symbol of what it means. All icons go through this
+// file, so the rest of the app imports names from here, never from the library.
 import {
-  ArrowRight as PhArrowRight,
-  ArrowUpRight as PhArrowUpRight,
-  ArrowsClockwise,
-  Bell as PhBell,
-  CalendarBlank,
-  CalendarDots,
-  CalendarCheck as PhCalendarCheck,
-  CarProfile,
-  Check as PhCheck,
-  CheckCircle,
-  ClipboardText,
-  Clock as PhClock,
-  Copy as PhCopy,
-  CreditCard as PhCreditCard,
-  DownloadSimple,
-  FileCsv,
-  FileText as PhFileText,
-  GasPump,
-  Gauge as PhGauge,
-  GearSix,
-  IdentificationCard,
-  Key,
-  List,
-  Lock as PhLock,
-  Plus as PhPlus,
-  Printer as PhPrinter,
-  Quotes,
-  Scales,
-  ShieldCheck as PhShieldCheck,
-  ShieldWarning,
-  SignOut,
-  Star as PhStar,
-  SteeringWheel,
-  UserCheck as PhUserCheck,
-  Users as PhUsers,
-  Warning,
-  WhatsappLogo,
-  Wrench as PhWrench,
-  X as PhX
-} from '@phosphor-icons/react';
+  AlertTriangle as LAlertTriangle,
+  ArrowRight as LArrowRight,
+  ArrowUpRight as LArrowUpRight,
+  BadgeCheck as LBadgeCheck,
+  Bell as LBell,
+  Calendar as LCalendar,
+  CalendarCheck as LCalendarCheck,
+  CalendarClock as LCalendarClock,
+  CarFront,
+  Check as LCheck,
+  CircleCheck,
+  ClipboardCopy as LClipboardCopy,
+  ClipboardList,
+  Clock as LClock,
+  Copy as LCopy,
+  CreditCard as LCreditCard,
+  Download as LDownload,
+  FileSpreadsheet as LFileSpreadsheet,
+  FileText as LFileText,
+  Fuel as LFuel,
+  Gauge as LGauge,
+  IdCard as LIdCard,
+  KeyRound as LKeyRound,
+  Lock as LLock,
+  LogOut as LLogOut,
+  MapPin as LMapPin,
+  Menu as LMenu,
+  MessageCircle as LMessageCircle,
+  Plus as LPlus,
+  Printer as LPrinter,
+  Quote as LQuote,
+  RefreshCw as LRefreshCw,
+  Scale as LScale,
+  Settings as LSettings,
+  ShieldAlert as LShieldAlert,
+  ShieldCheck as LShieldCheck,
+  Sparkles as LSparkles,
+  Star as LStar,
+  Truck as LTruck,
+  UserCheck as LUserCheck,
+  UserRound,
+  Users as LUsers,
+  Wallet as LWallet,
+  Wrench as LWrench,
+  X as LX
+} from 'lucide-react';
 
-// Accepts the props the app already passes (size, strokeWidth, fill, className,
-// aria-*). strokeWidth is dropped; fill="currentColor" means "solid" (ratings).
-function make(Glyph, defaultWeight = 'duotone') {
-  function Icon({ size = 18, strokeWidth, fill, weight, ...rest }) {
-    const w = weight || (fill === 'currentColor' ? 'fill' : defaultWeight);
-    return <Glyph size={size} weight={w} aria-hidden={rest['aria-label'] ? undefined : true} {...rest} />;
+// Keeps the props the app already passes (size, strokeWidth, fill, color, className,
+// aria-*). Decorative by default; pass aria-label to make an icon meaningful.
+function make(Glyph) {
+  function Icon({ size = 18, strokeWidth = 2, ...rest }) {
+    return <Glyph size={size} strokeWidth={strokeWidth} aria-hidden={rest['aria-label'] ? undefined : true} {...rest} />;
   }
-  Icon.displayName = `D5Icon(${Glyph.displayName || 'glyph'})`;
+  Icon.displayName = `DriveFiveIcon(${Glyph.displayName || 'glyph'})`;
   return Icon;
 }
 
-export const AlertTriangle = make(Warning);
-export const ArrowRight = make(PhArrowRight, 'bold');
-export const ArrowUpRight = make(PhArrowUpRight, 'bold');
-export const Bell = make(PhBell);
-export const Calendar = make(CalendarBlank);
-export const CalendarCheck = make(PhCalendarCheck);
-export const Car = make(CarProfile);
-export const Check = make(PhCheck, 'bold');
-export const CheckCircle2 = make(CheckCircle);
-export const Clipboard = make(ClipboardText);
-export const ClipboardCopy = make(ClipboardText);
-export const CalendarClock = make(CalendarDots);
-export const Clock = make(PhClock);
-export const Copy = make(PhCopy);
-export const CreditCard = make(PhCreditCard);
-export const Download = make(DownloadSimple, 'bold');
-export const FileSpreadsheet = make(FileCsv);
-export const FileText = make(PhFileText);
-export const Fuel = make(GasPump);
-export const Gauge = make(PhGauge);
-export const IdCard = make(IdentificationCard);
-export const KeyRound = make(Key);
-export const Lock = make(PhLock);
-export const LogOut = make(SignOut, 'bold');
-export const Menu = make(List, 'bold');
-export const MessageCircle = make(WhatsappLogo);
-export const Plus = make(PhPlus, 'bold');
-export const Printer = make(PhPrinter);
-export const Quote = make(Quotes);
-export const RefreshCw = make(ArrowsClockwise, 'bold');
-export const Scale = make(Scales);
-export const Settings = make(GearSix);
-export const ShieldAlert = make(ShieldWarning);
-export const ShieldCheck = make(PhShieldCheck);
-export const Star = make(PhStar);
-export const Steering = make(SteeringWheel);
-export const UserCheck = make(PhUserCheck);
-export const Users = make(PhUsers);
-export const Wrench = make(PhWrench);
-export const X = make(PhX, 'bold');
+export const AlertTriangle = make(LAlertTriangle);
+export const ArrowRight = make(LArrowRight);
+export const ArrowUpRight = make(LArrowUpRight);
+export const BadgeCheck = make(LBadgeCheck);
+export const Bell = make(LBell);
+export const Calendar = make(LCalendar);
+export const CalendarCheck = make(LCalendarCheck);
+export const CalendarClock = make(LCalendarClock);
+export const Car = make(CarFront);
+export const Check = make(LCheck);
+export const CheckCircle2 = make(CircleCheck);
+export const Clipboard = make(ClipboardList);
+export const ClipboardCopy = make(LClipboardCopy);
+export const Clock = make(LClock);
+export const Copy = make(LCopy);
+export const CreditCard = make(LCreditCard);
+export const Download = make(LDownload);
+export const FileSpreadsheet = make(LFileSpreadsheet);
+export const FileText = make(LFileText);
+export const Fuel = make(LFuel);
+export const Gauge = make(LGauge);
+export const IdCard = make(LIdCard);
+export const KeyRound = make(LKeyRound);
+export const Lock = make(LLock);
+export const LogOut = make(LLogOut);
+export const MapPin = make(LMapPin);
+export const Menu = make(LMenu);
+export const MessageCircle = make(LMessageCircle);
+export const Plus = make(LPlus);
+export const Printer = make(LPrinter);
+export const Quote = make(LQuote);
+export const RefreshCw = make(LRefreshCw);
+export const Scale = make(LScale);
+export const Settings = make(LSettings);
+export const ShieldAlert = make(LShieldAlert);
+export const ShieldCheck = make(LShieldCheck);
+export const Sparkles = make(LSparkles);
+export const Star = make(LStar);
+export const Steering = make(UserRound);
+export const Truck = make(LTruck);
+export const UserCheck = make(LUserCheck);
+export const Users = make(LUsers);
+export const Wallet = make(LWallet);
+export const Wrench = make(LWrench);
+export const X = make(LX);

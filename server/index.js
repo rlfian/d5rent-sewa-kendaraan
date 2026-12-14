@@ -2418,9 +2418,13 @@ app.post('/api/admin/reservasi/:id/pengembalian', async (req, res) => {
       alihkan_ke_perawatan = false
     } = req.body || {};
 
-    if (ms(waktu_kembali_aktual) < ms(co ? co.waktu_ambil_aktual : r.waktu_mulai)) {
+    // The form sends minute precision while the hand-over time has seconds, so a return
+    // entered in the same minute as the pick-up is accepted and clamped to the pick-up time.
+    const ambilMs = ms(co ? co.waktu_ambil_aktual : r.waktu_mulai);
+    if (Number.isNaN(ms(waktu_kembali_aktual)) || ms(waktu_kembali_aktual) < ambilMs - 60_000) {
       return apiError(res, 422, 'INVALID_RETURN_DATE', 'Waktu pengembalian aktual tidak boleh lebih awal dari waktu pengambilan.');
     }
+    const waktuKembaliIso = new Date(Math.max(ms(waktu_kembali_aktual), ambilMs)).toISOString();
     const minOdo = co ? co.odometer_awal : v.odometer_terakhir;
     if (Number(odometer_akhir) < minOdo) {
       return apiError(res, 422, 'INVALID_ODOMETER', `Odometer akhir (${odometer_akhir}) tidak boleh lebih kecil dari odometer awal (${minOdo}).`);
@@ -2441,7 +2445,7 @@ app.post('/api/admin/reservasi/:id/pengembalian', async (req, res) => {
 
     const { menitTerlambat, dendaKeterlambatan } = calculateLateFine({
       waktuSelesaiIso: r.waktu_selesai,
-      waktuKembaliIso: waktu_kembali_aktual,
+      waktuKembaliIso,
       tarifHarianSnapshot: r.tarif_harian_snapshot,
       gracePeriodMenit: r.grace_period_menit_snapshot,
       persenDendaPerJam: r.persen_denda_per_jam_snapshot,
@@ -2506,7 +2510,7 @@ app.post('/api/admin/reservasi/:id/pengembalian', async (req, res) => {
     const ret = {
       id: nextId(db, 'pengembalian'),
       reservasi_id: r.id,
-      waktu_kembali_aktual: new Date(waktu_kembali_aktual).toISOString(),
+      waktu_kembali_aktual: waktuKembaliIso,
       odometer_akhir: Number(odometer_akhir),
       level_bbm_akhir,
       kondisi_akhir,

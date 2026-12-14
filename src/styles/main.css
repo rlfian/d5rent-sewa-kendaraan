@@ -1379,3 +1379,5 @@ input[type="file"]::file-selector-button {
 /* Checkbox + long label: box stays at the first line, text wraps beside it. */
 .check-row { display: flex; align-items: flex-start; gap: var(--space-sm); line-height: 1.45; }
 .check-row > input[type="checkbox"] { flex: 0 0 auto; margin-top: 0.25em; }
+.icon-line { display: flex; align-items: flex-start; gap: 10px; }
+.icon-line > svg { flex: 0 0 auto; margin-top: 3px; color: var(--color-accent-strong); }

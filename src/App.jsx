@@ -316,12 +316,6 @@ export default function App() {
             <button type="button" className="nav-link-item" onClick={() => handleNavSection('katalog')}>
               Armada
             </button>
-            <button type="button" className="nav-link-item" onClick={() => handleNavSection('keunggulan')}>
-              Keunggulan
-            </button>
-            <button type="button" className="nav-link-item" onClick={() => handleNavSection('ulasan')}>
-              Ulasan
-            </button>
             <button type="button" className="nav-link-item" onClick={() => handleNavSection('faq')}>
               FAQ
             </button>

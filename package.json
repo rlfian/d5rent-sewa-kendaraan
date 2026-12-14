@@ -14,8 +14,8 @@
     "qa:e2e": "node scripts/qa-e2e-mobile.mjs"
   },
   "dependencies": {
-    "@phosphor-icons/react": "^2.1.10",
     "express": "^4.21.2",
+    "lucide-react": "^1.91.0",
     "pg": "^8.23.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

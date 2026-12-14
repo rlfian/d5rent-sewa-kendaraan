@@ -2,17 +2,20 @@ import React, { useState } from 'react';
 import {
   ArrowRight,
   Calendar,
+  CalendarCheck,
+  Car,
   Check,
   Clock,
   Fuel,
-  Gauge,
-  Lock,
-  Quote,
+  IdCard,
+  MapPin,
+  MessageCircle,
   Scale,
   ShieldCheck,
+  Sparkles,
   Star,
-  Users,
-  X
+  Truck,
+  Wallet
 } from './Icons';
 import { formatRupiah, formatWib, STATUS_LABELS } from '../utils/format';
 
@@ -116,7 +119,7 @@ export default function LandingPage({
             <div className="hero-right-col">
               <div className="hero-pillar">
                 <span className="hero-pillar-icon" aria-hidden="true">
-                  <Clock size={17} />
+                  <Sparkles size={17} />
                 </span>
                 <div>
                   <div className="hero-pillar-title">Unit Bersih & Dicek Tiap Sewa</div>
@@ -125,7 +128,7 @@ export default function LandingPage({
               </div>
               <div className="hero-pillar">
                 <span className="hero-pillar-icon" aria-hidden="true">
-                  <Lock size={17} />
+                  <CalendarCheck size={17} />
                 </span>
                 <div>
                   <div className="hero-pillar-title">Jadwal Pasti, Tidak Dobel</div>
@@ -134,7 +137,7 @@ export default function LandingPage({
               </div>
               <div className="hero-pillar">
                 <span className="hero-pillar-icon" aria-hidden="true">
-                  <Check size={17} />
+                  <Truck size={17} />
                 </span>
                 <div>
                   <div className="hero-pillar-title">Diantar ke Rumah, Stasiun, atau Bandara</div>
@@ -444,7 +447,7 @@ export default function LandingPage({
               </div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '8px' }}>
                 <span className="badge badge-emerald">KTP & SIM Terlindungi</span>
-                <Gauge size={36} color="var(--color-accent-strong)" aria-hidden="true" />
+                <IdCard size={32} color="var(--color-accent-strong)" aria-hidden="true" />
               </div>
             </div>
 
@@ -471,7 +474,7 @@ export default function LandingPage({
                 </p>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--color-accent-on-dark)', fontWeight: 600 }}>
-                <Lock size={22} aria-hidden="true" />
+                <Wallet size={22} aria-hidden="true" />
                 <span>Rincian potongan selalu tercatat</span>
               </div>
             </div>
@@ -553,7 +556,7 @@ export default function LandingPage({
 
           <div className="trust-seals">
             <div className="trust-seal">
-              <Users size={20} color="var(--color-accent)" aria-hidden="true" />
+              <Car size={20} color="var(--color-accent)" aria-hidden="true" />
               <div>
                 <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>Lepas Kunci & Supir</div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--color-muted-on-dark)' }}>Pilih sesuai kebutuhan</div>
@@ -567,7 +570,7 @@ export default function LandingPage({
               </div>
             </div>
             <div className="trust-seal">
-              <ShieldCheck size={20} color="var(--color-accent)" aria-hidden="true" />
+              <Wallet size={20} color="var(--color-accent)" aria-hidden="true" />
               <div>
                 <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>Deposit Dikembalikan</div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--color-muted-on-dark)' }}>Saat unit kembali</div>
@@ -628,10 +631,10 @@ function LocationSection({ cfg }) {
           <h2 className="section-heading">
             Lokasi & <span className="section-heading-accent">Jam Layanan</span>
           </h2>
-          <p><strong>Garasi / kantor:</strong> {alamat}</p>
-          <p><strong>Jam layanan:</strong> setiap hari {cfg.jam_buka || '07:00'}–{cfg.jam_tutup || '21:00'} WIB</p>
-          <p><strong>Area antar-jemput:</strong> {cfg.area_layanan || 'dalam kota'}</p>
-          {cfg.no_wa_admin && <p><strong>WhatsApp:</strong> +{cfg.no_wa_admin}</p>}
+          <p className="icon-line"><MapPin size={18} /><span><strong>Garasi / kantor:</strong> {alamat}</span></p>
+          <p className="icon-line"><Clock size={18} /><span><strong>Jam layanan:</strong> setiap hari {cfg.jam_buka || '07:00'}–{cfg.jam_tutup || '21:00'} WIB</span></p>
+          <p className="icon-line"><Truck size={18} /><span><strong>Area antar-jemput:</strong> {cfg.area_layanan || 'dalam kota'}</span></p>
+          {cfg.no_wa_admin && <p className="icon-line"><MessageCircle size={18} /><span><strong>WhatsApp:</strong> +{cfg.no_wa_admin}</span></p>}
           <a className="btn-outline-pill" href={mapsUrl} target="_blank" rel="noreferrer">
             <span>Buka di Google Maps</span>
             <ArrowRight size={16} aria-hidden="true" />
