@@ -1,0 +1,22 @@
+# Caddy: reverse proxy ke container "app" + sertifikat HTTPS otomatis (Let's Encrypt).
+# DOMAIN diambil dari file .env, misalnya d5.praktikum-web.example.com.
+# Untuk uji lokal DOMAIN=localhost memakai sertifikat internal Caddy.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	reverse_proxy app:3000
+
+	log {
+		output stdout
+		format console
+	}
+}

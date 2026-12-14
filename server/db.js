@@ -253,7 +253,7 @@ export async function schemaReady() {
 export async function migrate() {
   const client = await getPool().connect();
   try {
-    const sql = fs.readFileSync(path.join(__dirname, '..', 'db', 'schema.sql'), 'utf8');
+    const sql = fs.readFileSync(path.join(__dirname, '..', 'database', 'schema.sql'), 'utf8');
     // One transaction + advisory lock: concurrent serverless cold starts wait
     // for each other instead of racing on the same DDL.
     await client.query('BEGIN');

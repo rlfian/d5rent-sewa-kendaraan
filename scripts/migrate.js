@@ -1,4 +1,4 @@
-// Apply db/schema.sql (idempotent) to DATABASE_URL: `npm run db:migrate`.
+// Apply database/schema.sql (idempotent) to DATABASE_URL: `npm run db:migrate`.
 import { migrate, getPool } from '../server/db.js';
 
 await migrate();

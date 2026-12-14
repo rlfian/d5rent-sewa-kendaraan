@@ -4,7 +4,32 @@ Aplikasi web penyewaan kendaraan berbasis blok 24 jam sesuai `PRD_Sistem_Penyewa
 
 - **Frontend:** React 19 + Vite
 - **Backend:** Express (berjalan sebagai Vercel Serverless Function di `api/index.js`)
-- **Database:** PostgreSQL (Supabase), schema `d5rent` (lihat `db/schema.sql`)
+- **Database:** PostgreSQL (Supabase), schema `d5rent` (lihat `database/schema.sql`)
+
+Tugas Besar UAS Pengembangan Aplikasi Website, **Kelas D Kelompok 5**, Teknik Informatika UIN Sunan Gunung Djati Bandung.
+
+| NIM | Nama |
+|---|---|
+| 1247050025 | Rifa Rusida Sabila |
+| 1247050038 | Syahrul Adriansyah |
+| 1247050098 | Tubagus Rofiudin |
+| 1247050125 | Rifqi Bilal Afriza |
+| 1247050145 | Rio Alfian |
+
+## Dokumentasi
+- [Proposal (PDF)](docs/Proposal_Kelompok5_DriveFive.pdf) · [proposal.md](docs/proposal.md)
+- [Use case diagram](docs/use-case.md) · [ERD](docs/erd.md)
+- [Deployment Docker + VPS + HTTPS](docs/deployment.md)
+- [Pengujian](docs/testing.md)
+- [Cara berkontribusi (anggota kelompok)](CONTRIBUTING.md)
+
+## Menjalankan dengan Docker
+```bash
+cp .env.example .env    # isi POSTGRES_PASSWORD, D5_SECRET, DOMAIN
+docker compose up -d --build
+docker compose ps       # db & app healthy, caddy up
+```
+Tiga container: `db` (PostgreSQL 16, volume persisten, tidak diekspos), `app` (Express + React), `caddy` (reverse proxy + HTTPS otomatis). Detail: [docs/deployment.md](docs/deployment.md).
 
 ## Fitur utama
 - Pencarian ketersediaan real-time; anti double-booking (transaksi + `EXCLUDE USING gist`) dengan buffer 3 jam

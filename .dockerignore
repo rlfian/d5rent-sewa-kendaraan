@@ -1,0 +1,23 @@
+# Jangan ikut dikirim ke Docker build
+node_modules
+dist
+data
+.git
+.github
+.vercel
+.env
+.env.*
+!.env.example
+*.log
+qa-shots
+qa-e2e-fail.png
+design
+design-system
+docs
+scripts
+api
+README.md
+PRD_*.md
+Dockerfile
+compose.yaml
+Caddyfile
