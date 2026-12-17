@@ -226,8 +226,10 @@ function rateLimit(key, limit, windowMs) {
   return b.count <= limit;
 }
 
+// req.ip honours 'trust proxy' (one hop): it is the address our own proxy saw, not the
+// first X-Forwarded-For entry, which any client can set to a fake value.
 function clientIp(req) {
-  return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').split(',')[0].trim();
+  return String(req.ip || req.socket?.remoteAddress || '');
 }
 
 function limiter(name, limit, windowMs) {
@@ -401,14 +403,34 @@ function evaluateOnDemandAlerts(db, adminUser) {
   if (dirty) saveDb(db);
 }
 
+// Allows only this site plus what the app really loads: Google Fonts, the Google Maps embed,
+// Midtrans Snap (script + iframe) and the Duitku payment page. Keep in sync with vercel.json.
+export const CONTENT_SECURITY_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' https://app.midtrans.com https://app.sandbox.midtrans.com",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://*.midtrans.com",
+  "frame-src https://www.google.com https://*.midtrans.com https://*.duitku.com",
+  "form-action 'self' https://*.duitku.com https://*.midtrans.com",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "object-src 'none'"
+].join('; ');
+
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', true);
+// Trust exactly one proxy hop (Caddy on the VPS, or Vercel's edge) so req.ip is the real
+// client address. `true` would trust any X-Forwarded-For a client sends, letting an attacker
+// rotate fake IPs to slip past the login rate limiter. Override with TRUST_PROXY if needed.
+app.set('trust proxy', process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) : 1);
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Content-Security-Policy', CONTENT_SECURITY_POLICY);
   if (req.path.startsWith('/api')) res.setHeader('Cache-Control', 'no-store');
   next();
 });
@@ -556,6 +578,7 @@ app.post('/api/auth/register', limiter('register', 10, 60 * 60_000), async (req,
       updated_at: new Date().toISOString()
     };
     db.users.push(user);
+    logAudit(db, user.id, 'REGISTER', 'users', user.id, { email: user.email });
     saveDb(db);
     res.status(201).json({ token: issueSession(res, user), user: sanitizeUser(user) });
   });
@@ -571,12 +594,35 @@ app.post('/api/auth/login', failLimiter('login', 10, 15 * 60_000), (req, res) =>
     return apiError(res, 403, 'ACCOUNT_NOT_CLAIMED', 'Akun loket belum memiliki password. Gunakan menu Atur Password untuk mengklaim akun Anda.');
   }
   if (!verifyPassword(password || '', user.password_hash)) {
+    // Failed attempts on staff accounts are kept in the audit trail (customers are rate-limited only).
+    if (user.role === 'pengelola') {
+      logAudit(db, user.id, 'LOGIN_GAGAL', 'users', user.id, { ip: req.ip });
+      saveDb(db);
+    }
     return apiError(res, 401, 'INVALID_CREDENTIALS', 'Email atau password salah.');
   }
   if (!user.password_hash.startsWith('scrypt$')) {
     user.password_hash = hashPassword(password);
     saveDb(db);
   }
+  if (user.role === 'pengelola') {
+    logAudit(db, user.id, 'LOGIN', 'users', user.id, { ip: req.ip });
+    saveDb(db);
+  }
+  res.json({ token: issueSession(res, user), user: sanitizeUser(user) });
+}));
+
+// One-click demo sign-in for the two seeded customer accounts. Only active while the
+// database runs in demo mode, and never for staff accounts, so no password has to ship in
+// the browser bundle and the admin panel cannot be opened from the login page.
+const DEMO_CUSTOMERS = { budi: 'budi@contoh.id', siti: 'siti@contoh.id' };
+app.post('/api/auth/demo-login', limiter('demo-login', 30, 15 * 60_000), (req, res) => withDbLock(res, (db) => {
+  if (db.pengaturan_sistem.mode_demo !== true) {
+    return apiError(res, 404, 'NOT_FOUND', 'Endpoint tidak ditemukan.');
+  }
+  const email = DEMO_CUSTOMERS[String(req.body?.akun || '')];
+  const user = email && db.users.find((u) => u.email === email && !u.deleted_at && u.is_active && u.role === 'pelanggan');
+  if (!user) return apiError(res, 404, 'DEMO_ACCOUNT_NOT_FOUND', 'Akun demo tidak tersedia.');
   res.json({ token: issueSession(res, user), user: sanitizeUser(user) });
 }));
 
@@ -1030,6 +1076,7 @@ app.post('/api/reservasi', limiter('reservasi', 30, 10 * 60_000), async (req, re
       updated_at: nowIso
     };
     db.reservasi.push(reservation);
+    logAudit(db, user.id, 'CREATE_RESERVASI', 'reservasi', reservation.id, { kode_booking: kodeBooking, total: reservation.total_biaya_sewa });
 
     for (const adm of db.users.filter((u) => u.role === 'pengelola' && u.is_active)) {
       addNotification(db, {
@@ -1287,18 +1334,21 @@ app.post('/api/pembayaran/simulasi', async (req, res) => {
       idempotency_key = null
     } = req.body || {};
 
-    if (idempotency_key) {
-      const existingByKey = db.pembayaran.find((p) => p.idempotency_key === idempotency_key);
-      if (existingByKey) {
-        const resv = db.reservasi.find((x) => x.id === existingByKey.reservasi_id);
-        return res.json({ pembayaran: existingByKey, reservasi: enrichReservation(db, resv), idempotent_replay: true });
-      }
-    }
-
+    // Ownership is checked before an idempotent replay, and a replay only matches a payment
+    // of this same reservation, so a guessed key can never reveal someone else's booking.
     const r = db.reservasi.find((x) => x.id === Number(reservasi_id));
     if (!r) return apiError(res, 404, 'NOT_FOUND', 'Reservasi tidak ditemukan.');
     if (r.pelanggan_id !== user.id && user.role !== 'pengelola') {
       return apiError(res, 403, 'FORBIDDEN', 'Tidak diizinkan membayar reservasi ini.');
+    }
+    if (idempotency_key) {
+      const existingByKey = db.pembayaran.find((p) => p.idempotency_key === idempotency_key && p.reservasi_id === r.id);
+      if (existingByKey) {
+        return res.json({ pembayaran: existingByKey, reservasi: enrichReservation(db, r), idempotent_replay: true });
+      }
+      if (db.pembayaran.some((p) => p.idempotency_key === idempotency_key)) {
+        return apiError(res, 409, 'IDEMPOTENCY_CONFLICT', 'Kunci transaksi sudah dipakai. Muat ulang halaman lalu coba lagi.');
+      }
     }
     if (!['qris', 'virtual_account', 'transfer_bank'].includes(metode_simulasi)) {
       return apiError(res, 400, 'INVALID_METHOD', 'Metode pembayaran simulasi tidak dikenal.');
@@ -2360,6 +2410,15 @@ app.post('/api/admin/reservasi/:id/checkout', async (req, res) => {
     if (Date.now() >= ms(r.waktu_selesai)) {
       return apiError(res, 422, 'PAST_END_TIME', 'Jadwal sewa telah berakhir; tidak dapat Check-out (gunakan Tandai No-Show).');
     }
+    // Identity documents must be verified before the keys are handed over (S&K poin 1):
+    // KTP for every rental, SIM A as well when the customer drives (Lepas Kunci).
+    const penyewa = db.users.find((u) => u.id === r.pelanggan_id);
+    if (!penyewa || penyewa.status_ktp !== 'terverifikasi') {
+      return apiError(res, 422, 'KYC_REQUIRED', 'KTP penyewa belum terverifikasi. Verifikasi dokumen di tab KYC & Pelanggan sebelum serah terima unit.');
+    }
+    if (!r.dengan_supir && penyewa.status_sim !== 'terverifikasi') {
+      return apiError(res, 422, 'KYC_REQUIRED', 'SIM penyewa belum terverifikasi. Sewa Lepas Kunci wajib SIM A terverifikasi sebelum serah terima unit.');
+    }
     const v = db.kendaraan.find((x) => x.id === r.kendaraan_id);
     if (!v || v.status_armada !== 'tersedia') {
       return apiError(res, 409, 'VEHICLE_NOT_READY', 'Unit masih berstatus dalam perawatan atau nonaktif. Selesaikan perawatan atau Reassign unit dahulu.');
@@ -2904,13 +2963,24 @@ app.patch('/api/admin/operator/:id/active', async (req, res) => {
 });
 
 // Static serving (local / single-server mode; on Vercel the CDN serves dist/)
-app.use('/images', express.static(path.join(PUBLIC_DIR, 'images')));
+app.use('/images', express.static(path.join(PUBLIC_DIR, 'images'), { maxAge: '7d' }));
 if (fs.existsSync(DIST_DIR)) {
-  app.use(express.static(DIST_DIR));
+  app.use(express.static(DIST_DIR, {
+    // Vite fingerprints everything under /assets, so those files never change: cache for a year.
+    // index.html must always be revalidated so a new deploy is picked up at once.
+    setHeaders(res, filePath) {
+      if (filePath.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      else if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+      else res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+  }));
 }
 app.use((req, res) => {
   if (req.path.startsWith('/api')) return apiError(res, 404, 'NOT_FOUND', 'Endpoint tidak ditemukan.');
-  if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) return res.sendFile(path.join(DIST_DIR, 'index.html'));
+  if (fs.existsSync(path.join(DIST_DIR, 'index.html'))) {
+    res.setHeader('Cache-Control', 'no-cache');
+    return res.sendFile(path.join(DIST_DIR, 'index.html'));
+  }
   return res.status(404).send('Not found');
 });
 

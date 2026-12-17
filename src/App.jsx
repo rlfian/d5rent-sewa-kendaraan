@@ -52,6 +52,22 @@ export default function App() {
       setView('auth');
     }
   }, [resetParams]);
+  // Escape closes the top-most dialog through its own close button, so each modal keeps
+  // its existing close logic (every dialog marks that button with data-modal-close).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      const dialogs = document.querySelectorAll('.modal-backdrop[role="dialog"]');
+      const top = dialogs[dialogs.length - 1];
+      const close = top?.querySelector('[data-modal-close]');
+      if (close) {
+        e.preventDefault();
+        close.click();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
   const [bootstrap, setBootstrap] = useState(null);
   const [user, setUser] = useState(null);
   const [notifications, setNotifications] = useState([]);
@@ -229,6 +245,18 @@ export default function App() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, [view]);
+  // Section links (/#katalog, /#faq, …) also work from the login or portal views:
+  // return to the landing page first, then scroll to the section once it is rendered.
+  useEffect(() => {
+    const onHash = () => {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      if (!id || id === 'top') return;
+      setView((v) => (v === 'auth' || v === 'reservasi' ? 'landing' : v));
+      setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   useEffect(() => {
     if (!adminSearch) return;
@@ -532,7 +560,7 @@ export default function App() {
               Layanan setiap hari {rentalCfg.jam_buka || '07:00'}–{rentalCfg.jam_tutup || '21:00'} WIB. {rentalCfg.alamat_garasi}
             </p>
             <p className="muted-sm">{rentalCfg.kebijakan_refund_teks}</p>
-            <p className="muted-sm">
+            <p className="muted-sm footer-legal">
               <a href="/#syarat" onClick={(e) => { e.preventDefault(); handleNavSection('syarat'); }}>Syarat & Ketentuan</a>
               {' · '}
               <a href="/#privasi" onClick={(e) => { e.preventDefault(); handleNavSection('privasi'); }}>Kebijakan Privasi</a>
@@ -562,7 +590,7 @@ export default function App() {
                   Plat {calendarModal.kendaraan.plat_nomor} | Buffer {calendarModal.buffer_menit} menit
                 </p>
               </div>
-              <button type="button" className="icon-btn" aria-label="Tutup kalender unit" onClick={() => setCalendarModal(null)}>
+              <button data-modal-close type="button" className="icon-btn" aria-label="Tutup kalender unit" onClick={() => setCalendarModal(null)}>
                 <X size={18} />
               </button>
             </div>
@@ -618,7 +646,7 @@ export default function App() {
           <div className="modal-box stack-md">
             <div className="row-between">
               <h2 id="cmp-title">Perbandingan Armada Pilihan ({compareVehicles.length})</h2>
-              <button type="button" className="icon-btn" aria-label="Tutup perbandingan" onClick={() => setCompareOpen(false)}>
+              <button data-modal-close type="button" className="icon-btn" aria-label="Tutup perbandingan" onClick={() => setCompareOpen(false)}>
                 <X size={18} />
               </button>
             </div>
@@ -667,7 +695,7 @@ export default function App() {
           <div className="modal-box stack-md">
             <div className="row-between">
               <h2 id="ntf-title">Notifikasi Sistem ({unreadNotifCount} belum dibaca)</h2>
-              <button type="button" className="icon-btn" aria-label="Tutup notifikasi" onClick={() => setNotifOpen(false)}>
+              <button data-modal-close type="button" className="icon-btn" aria-label="Tutup notifikasi" onClick={() => setNotifOpen(false)}>
                 <X size={18} />
               </button>
             </div>

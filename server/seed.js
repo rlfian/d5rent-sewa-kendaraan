@@ -42,6 +42,14 @@ export function buildSeedData() {
   const data = buildFullSeedData();
   if (isDemoMode()) {
     data.pengaturan_sistem.mode_demo = true;
+    // A demo database on a public production server must not keep the admin password that
+    // is printed in the README: use SEED_ADMIN_PASSWORD, or force a change on first login.
+    const isProduction = process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+    if (isProduction) {
+      const admin = data.users.find((u) => u.id === 1);
+      if (process.env.SEED_ADMIN_PASSWORD) admin.password_hash = hashPassword(process.env.SEED_ADMIN_PASSWORD);
+      else admin.wajib_ganti_password = true;
+    }
     return data;
   }
   const admin = data.users.find((u) => u.id === 1);

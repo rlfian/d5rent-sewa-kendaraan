@@ -25,7 +25,10 @@ import {
   formatWib,
   localWibInputToIso,
   toLocalInputWib,
-  STATUS_LABELS
+  STATUS_LABELS,
+  isRefund,
+  labelTagihan,
+  maskNik
 } from '../utils/format';
 
 const ADMIN_TABS = [
@@ -876,6 +879,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
         {activeTab === 'reservasi' && (
           <div className="stack-lg">
             <section className="panel-card stack-md">
+              <h2>Reservasi & Transaksi Loket</h2>
               <div className="row-between">
                 <div className="row-wrap">
                   <div className="field-group">
@@ -1375,7 +1379,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                       </td>
                       <td>
                         <span className={badgeClassFor(p.status_ktp)}>{labelFor(p.status_ktp)}</span>
-                        {p.no_ktp && <div className="muted-sm mono">{p.no_ktp}</div>}
+                        {p.no_ktp && <div className="muted-sm mono" title="NIK lengkap ada di Periksa Dokumen">{maskNik(p.no_ktp)}</div>}
                       </td>
                       <td>
                         <span className={badgeClassFor(p.status_sim)}>{labelFor(p.status_sim)}</span>
@@ -1856,8 +1860,8 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                                 <strong className="mono">{tx.kode_referensi}</strong>
                                 <div className="muted-sm">{tx.kode_booking} ({tx.kendaraan_label})</div>
                               </td>
-                              <td>{tx.jenis_tagihan}</td>
-                              <td className="tabular-nums">{formatRupiah(tx.jumlah)}</td>
+                              <td>{labelTagihan(tx.jenis_tagihan)}</td>
+                              <td className="tabular-nums">{isRefund(tx) ? '−' : ''}{formatRupiah(tx.jumlah)}</td>
                             </tr>
                           ))}
                           {laporan.transaksi.length === 0 && (
@@ -1893,46 +1897,46 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                     </div>
                     <div className="field-group">
                       <label htmlFor="cfg-buf" className="field-label">Buffer Jeda (Menit)</label>
-                      <input id="cfg-buf" type="number" className="input-control" value={pengaturan.buffer_time_menit ?? 180} onChange={(e) => setPengaturan((p) => ({ ...p, buffer_time_menit: Number(e.target.value) }))} />
+                      <input id="cfg-buf" type="number" min="0" max="1440" required className="input-control" value={pengaturan.buffer_time_menit ?? 180} onChange={(e) => setPengaturan((p) => ({ ...p, buffer_time_menit: Number(e.target.value) }))} />
                     </div>
                     <div className="field-group">
                       <label htmlFor="cfg-supir" className="field-label">Tarif Supir / Hari (Rp)</label>
-                      <input id="cfg-supir" type="number" className="input-control" value={pengaturan.tarif_supir_per_hari ?? 150000} onChange={(e) => setPengaturan((p) => ({ ...p, tarif_supir_per_hari: Number(e.target.value) }))} />
+                      <input id="cfg-supir" type="number" min="0" max="10000000" required className="input-control" value={pengaturan.tarif_supir_per_hari ?? 150000} onChange={(e) => setPengaturan((p) => ({ ...p, tarif_supir_per_hari: Number(e.target.value) }))} />
                     </div>
                     <div className="field-group">
                       <label htmlFor="cfg-grace" className="field-label">Toleransi Keterlambatan (Menit)</label>
-                      <input id="cfg-grace" type="number" className="input-control" value={pengaturan.grace_period_menit ?? 60} onChange={(e) => setPengaturan((p) => ({ ...p, grace_period_menit: Number(e.target.value) }))} />
+                      <input id="cfg-grace" type="number" min="0" max="600" required className="input-control" value={pengaturan.grace_period_menit ?? 60} onChange={(e) => setPengaturan((p) => ({ ...p, grace_period_menit: Number(e.target.value) }))} />
                     </div>
                     <div className="field-group">
                       <label htmlFor="cfg-denda" className="field-label">Denda per Jam (%)</label>
-                      <input id="cfg-denda" type="number" className="input-control" value={pengaturan.persen_denda_per_jam ?? 15} onChange={(e) => setPengaturan((p) => ({ ...p, persen_denda_per_jam: Number(e.target.value) }))} />
+                      <input id="cfg-denda" type="number" min="0" max="100" required className="input-control" value={pengaturan.persen_denda_per_jam ?? 15} onChange={(e) => setPengaturan((p) => ({ ...p, persen_denda_per_jam: Number(e.target.value) }))} />
                     </div>
                   </div>
                   <h4 style={{ marginTop: '8px' }}>Deposit, Antar-Jemput & Layanan Tambahan</h4>
                   <div className="form-grid-3">
                     <div className="field-group">
                       <label htmlFor="cfg-deposit" className="field-label">Deposit Jaminan per Sewa (Rp)</label>
-                      <input id="cfg-deposit" type="number" min="0" className="input-control" value={pengaturan.deposit_jaminan ?? 500000} onChange={(e) => setPengaturan((p) => ({ ...p, deposit_jaminan: Number(e.target.value) }))} />
+                      <input id="cfg-deposit" type="number" min="0" max="10000000" required className="input-control" value={pengaturan.deposit_jaminan ?? 500000} onChange={(e) => setPengaturan((p) => ({ ...p, deposit_jaminan: Number(e.target.value) }))} />
                     </div>
                     <div className="field-group">
                       <label htmlFor="cfg-antar" className="field-label">Biaya Antar Unit (Rp)</label>
-                      <input id="cfg-antar" type="number" min="0" className="input-control" value={pengaturan.biaya_antar ?? 75000} onChange={(e) => setPengaturan((p) => ({ ...p, biaya_antar: Number(e.target.value) }))} />
+                      <input id="cfg-antar" type="number" min="0" max="2000000" required className="input-control" value={pengaturan.biaya_antar ?? 75000} onChange={(e) => setPengaturan((p) => ({ ...p, biaya_antar: Number(e.target.value) }))} />
                     </div>
                     <div className="field-group">
                       <label htmlFor="cfg-jemput" className="field-label">Biaya Jemput Unit (Rp)</label>
-                      <input id="cfg-jemput" type="number" min="0" className="input-control" value={pengaturan.biaya_jemput ?? 75000} onChange={(e) => setPengaturan((p) => ({ ...p, biaya_jemput: Number(e.target.value) }))} />
+                      <input id="cfg-jemput" type="number" min="0" max="2000000" required className="input-control" value={pengaturan.biaya_jemput ?? 75000} onChange={(e) => setPengaturan((p) => ({ ...p, biaya_jemput: Number(e.target.value) }))} />
                     </div>
                     <div className="field-group">
                       <label htmlFor="cfg-addon-kursi" className="field-label">Add-on Kursi Anak / Hari (Rp)</label>
-                      <input id="cfg-addon-kursi" type="number" min="0" className="input-control" value={pengaturan.harga_addon_kursi_anak ?? 35000} onChange={(e) => setPengaturan((p) => ({ ...p, harga_addon_kursi_anak: Number(e.target.value) }))} />
+                      <input id="cfg-addon-kursi" type="number" min="0" max="1000000" required className="input-control" value={pengaturan.harga_addon_kursi_anak ?? 35000} onChange={(e) => setPengaturan((p) => ({ ...p, harga_addon_kursi_anak: Number(e.target.value) }))} />
                     </div>
                     <div className="field-group">
                       <label htmlFor="cfg-addon-proteksi" className="field-label">Add-on Proteksi Ekstra / Hari (Rp)</label>
-                      <input id="cfg-addon-proteksi" type="number" min="0" className="input-control" value={pengaturan.harga_addon_proteksi ?? 50000} onChange={(e) => setPengaturan((p) => ({ ...p, harga_addon_proteksi: Number(e.target.value) }))} />
+                      <input id="cfg-addon-proteksi" type="number" min="0" max="1000000" required className="input-control" value={pengaturan.harga_addon_proteksi ?? 50000} onChange={(e) => setPengaturan((p) => ({ ...p, harga_addon_proteksi: Number(e.target.value) }))} />
                     </div>
                     <div className="field-group">
                       <label htmlFor="cfg-addon-etoll" className="field-label">Add-on Kartu e-Toll (Rp)</label>
-                      <input id="cfg-addon-etoll" type="number" min="0" className="input-control" value={pengaturan.harga_addon_etoll ?? 100000} onChange={(e) => setPengaturan((p) => ({ ...p, harga_addon_etoll: Number(e.target.value) }))} />
+                      <input id="cfg-addon-etoll" type="number" min="0" max="2000000" required className="input-control" value={pengaturan.harga_addon_etoll ?? 100000} onChange={(e) => setPengaturan((p) => ({ ...p, harga_addon_etoll: Number(e.target.value) }))} />
                     </div>
                   </div>
                   <div className="form-grid-2">
@@ -1989,7 +1993,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
           <div className="modal-box stack-md">
             <div className="row-between">
               <h2 id="walkin-title">Input Reservasi Walk-In / Loket</h2>
-              <button type="button" className="icon-btn" aria-label="Tutup modal walk-in" onClick={() => setWalkInOpen(false)}>
+              <button data-modal-close type="button" className="icon-btn" aria-label="Tutup modal walk-in" onClick={() => setWalkInOpen(false)}>
                 <X size={18} />
               </button>
             </div>
@@ -2069,7 +2073,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
           <div className="modal-box stack-md">
             <div className="row-between">
               <h2 id="co-title">Check-Out Serah Terima ({checkoutTarget.kode_booking})</h2>
-              <button type="button" className="icon-btn" aria-label="Tutup modal check-out" onClick={() => setCheckoutTarget(null)}>
+              <button data-modal-close type="button" className="icon-btn" aria-label="Tutup modal check-out" onClick={() => setCheckoutTarget(null)}>
                 <X size={18} />
               </button>
             </div>
@@ -2117,7 +2121,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
           <div className="modal-box stack-md">
             <div className="row-between">
               <h2 id="ret-title">Proses Pengembalian ({returnTarget.kode_booking})</h2>
-              <button type="button" className="icon-btn" aria-label="Tutup modal pengembalian" onClick={() => setReturnTarget(null)}>
+              <button data-modal-close type="button" className="icon-btn" aria-label="Tutup modal pengembalian" onClick={() => setReturnTarget(null)}>
                 <X size={18} />
               </button>
             </div>
@@ -2204,7 +2208,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
           <div className="modal-box stack-md">
             <div className="row-between">
               <h2 id="rea-title">Alihkan Unit ({reassignTarget.kode_booking})</h2>
-              <button type="button" className="icon-btn" aria-label="Tutup modal reassign" onClick={() => setReassignTarget(null)}>
+              <button data-modal-close type="button" className="icon-btn" aria-label="Tutup modal reassign" onClick={() => setReassignTarget(null)}>
                 <X size={18} />
               </button>
             </div>
@@ -2239,7 +2243,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
           <div className="modal-box stack-md">
             <div className="row-between">
               <h2 id="veh-title">{editingVehicleId ? 'Edit Data Armada' : 'Tambah Armada Baru'}</h2>
-              <button type="button" className="icon-btn" aria-label="Tutup modal kendaraan" onClick={() => setVehicleModalOpen(false)}>
+              <button data-modal-close type="button" className="icon-btn" aria-label="Tutup modal kendaraan" onClick={() => setVehicleModalOpen(false)}>
                 <X size={18} />
               </button>
             </div>
@@ -2302,7 +2306,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
             <h2 id="fm-title">Bentrok Reservasi Mendatang</h2>
             <p>{forceMaintModal.message}</p>
             <div className="row-wrap">
-              <button type="button" className="btn-outline-pill" onClick={() => setForceMaintModal(null)}>
+              <button data-modal-close type="button" className="btn-outline-pill" onClick={() => setForceMaintModal(null)}>
                 Kembali untuk Reassign
               </button>
               <button
@@ -2323,7 +2327,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
           <div className="modal-box stack-md">
             <div className="row-between">
               <h2 id="cm-title">Selesaikan Perawatan Unit</h2>
-              <button type="button" className="icon-btn" aria-label="Tutup modal selesai perawatan" onClick={() => setCompleteMaintTarget(null)}>
+              <button data-modal-close type="button" className="icon-btn" aria-label="Tutup modal selesai perawatan" onClick={() => setCompleteMaintTarget(null)}>
                 <X size={18} />
               </button>
             </div>
@@ -2362,7 +2366,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
           <div className="modal-box stack-md">
             <div className="row-between">
               <h2 id="kyc-m-title">Verifikasi KYC: {kycModalUser.nama}</h2>
-              <button type="button" className="icon-btn" aria-label="Tutup modal verifikasi KYC" onClick={() => setKycModalUser(null)}>
+              <button data-modal-close type="button" className="icon-btn" aria-label="Tutup modal verifikasi KYC" onClick={() => setKycModalUser(null)}>
                 <X size={18} />
               </button>
             </div>
@@ -2446,7 +2450,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                 />
               </div>
               <div className="row-wrap">
-                <button type="button" className="btn-outline-pill" onClick={() => setKycRejectForm({ open: false, userId: null, dokumen: 'ktp', catatan: '' })}>
+                <button data-modal-close type="button" className="btn-outline-pill" onClick={() => setKycRejectForm({ open: false, userId: null, dokumen: 'ktp', catatan: '' })}>
                   Batal
                 </button>
                 <button type="submit" className="btn-danger-pill">Tolak & Refund</button>
@@ -2477,7 +2481,7 @@ export default function AdminPortal({ user, bootstrap, onRefreshBootstrap, onOpe
                 </div>
               )}
               <div className="row-wrap">
-                <button type="button" className="btn-outline-pill" onClick={() => setBlacklistModal({ open: false, user: null, alasan: '' })}>
+                <button data-modal-close type="button" className="btn-outline-pill" onClick={() => setBlacklistModal({ open: false, user: null, alasan: '' })}>
                   Batal
                 </button>
                 <button type="submit" className="btn-danger-pill">

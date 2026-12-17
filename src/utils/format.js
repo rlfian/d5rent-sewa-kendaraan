@@ -56,3 +56,43 @@ export const STATUS_LABELS = {
   terverifikasi: 'Terverifikasi',
   ditolak: 'Ditolak'
 };
+
+const LABEL_TAGIHAN = {
+  sewa_awal: 'Sewa awal',
+  perpanjangan_sewa: 'Perpanjangan sewa',
+  denda_pengembalian: 'Denda/kerusakan',
+  refund_pembatalan: 'Refund pembatalan',
+  refund_penyesuaian: 'Refund penyesuaian'
+};
+const LABEL_METODE = {
+  qris: 'QRIS',
+  virtual_account: 'Virtual Account',
+  transfer_bank: 'Transfer bank',
+  tunai_simulasi: 'Tunai di loket',
+  simulasi_refund: 'Refund',
+  duitku: 'Duitku',
+  midtrans: 'Midtrans'
+};
+
+export function isRefund(p) {
+  return String(p?.jenis_tagihan || '').startsWith('refund');
+}
+export function labelTagihan(jenis) {
+  return LABEL_TAGIHAN[jenis] || String(jenis || '').replace(/_/g, ' ');
+}
+export function labelMetode(metode) {
+  return LABEL_METODE[metode] || String(metode || '').replace(/_/g, ' ');
+}
+// A refund row is money going back to the customer, so "lunas" reads as "dikembalikan".
+export function labelStatusBayar(p) {
+  if (isRefund(p) && p.status_pembayaran === 'lunas') return 'dikembalikan';
+  return String(p?.status_pembayaran || '').replace(/_/g, ' ');
+}
+
+// Lists show only the first 4 and last 4 digits of an NIK; the full number stays in the
+// verification dialog where staff actually need it.
+export function maskNik(nik) {
+  const d = String(nik || '');
+  if (d.length <= 8) return d;
+  return `${d.slice(0, 4)}${'•'.repeat(d.length - 8)}${d.slice(-4)}`;
+}

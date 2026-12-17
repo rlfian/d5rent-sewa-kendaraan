@@ -13,14 +13,18 @@ import {
   Star,
   UserCheck
 } from './Icons';
-import { apiRequest } from '../utils/api';
+import { apiRequest, serverNow } from '../utils/api';
 import {
   buildWaLink,
   formatRupiah,
   formatWib,
   localWibInputToIso,
   STATUS_LABELS,
-  toLocalInputWib
+  toLocalInputWib,
+  isRefund,
+  labelMetode,
+  labelStatusBayar,
+  labelTagihan
 } from '../utils/format';
 import QrCodeSvg from './QrCodeSvg';
 
@@ -30,9 +34,35 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Validation runs here (the form is noValidate) so every problem shows as a clear message
+  // in Indonesian above the form, and the cursor jumps to the field that needs fixing.
+  const validate = () => {
+    const email = form.email.trim();
+    if (mode === 'register') {
+      if (!form.nama.trim()) return ['auth-nama', 'Nama lengkap wajib diisi.'];
+      if (form.no_hp.replace(/\D/g, '').length < 10) return ['auth-hp', 'Nomor WhatsApp minimal 10 digit, misalnya 081234567890.'];
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return ['auth-email', 'Format email belum benar, misalnya nama@gmail.com.'];
+    if (mode === 'login' && !form.password) return ['auth-pass', 'Password wajib diisi.'];
+    if (mode === 'register') {
+      if (form.password.length < 8) return ['auth-pass', `Password minimal 8 karakter (sekarang ${form.password.length}).`];
+      if (!form.setuju_privasi) return ['auth-privasi', 'Centang persetujuan Syarat & Ketentuan dan Kebijakan Privasi untuk mendaftar.'];
+    }
+    if (mode === 'reset' && hasResetToken && form.new_password.length < 8) {
+      return ['auth-new-pass', `Password baru minimal 8 karakter (sekarang ${form.new_password.length}).`];
+    }
+    return null;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    const invalid = validate();
+    if (invalid) {
+      setError(invalid[1]);
+      document.getElementById(invalid[0])?.focus();
+      return;
+    }
     setLoading(true);
     try {
       if (mode === 'login') {
@@ -73,11 +103,12 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
     }
   };
 
-  const quickLogin = async (email, password) => {
+  // Demo sign-in goes through the server (active only in demo mode); no password lives here.
+  const quickLogin = async (akun) => {
     setError('');
     setLoading(true);
     try {
-      const res = await apiRequest('/api/auth/login', { method: 'POST', body: { email, password } });
+      const res = await apiRequest('/api/auth/demo-login', { method: 'POST', body: { akun } });
       onSuccess(res);
     } catch (err) {
       setError(err.message);
@@ -109,12 +140,12 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
         </div>
 
         {error && (
-          <div className="alert-banner alert-error" role="alert" style={{ marginBottom: '16px' }}>
+          <div className="alert-banner alert-error" role="alert" aria-live="assertive" style={{ marginBottom: '16px' }}>
             <span>{error}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {mode === 'register' && (
             <>
               <div className="field-group">
@@ -136,7 +167,12 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
           {mode !== 'reset' && (
             <div className="field-group">
               <label htmlFor="auth-pass" className="field-label">Password{mode === 'register' ? ' (min 8 karakter)' : ''}</label>
-              <input id="auth-pass" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} className="input-control" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={mode === 'register' ? 8 : undefined} />
+              <input id="auth-pass" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} className="input-control" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={mode === 'register' ? 8 : undefined} aria-describedby={mode === 'register' ? 'auth-pass-hint' : undefined} />
+              {mode === 'register' && (
+                <span id="auth-pass-hint" className="muted-sm" style={{ color: form.password && form.password.length < 8 ? 'var(--color-destructive)' : undefined }}>
+                  {form.password.length}/8 karakter minimum
+                </span>
+              )}
             </div>
           )}
           {mode === 'register' && (
@@ -168,17 +204,14 @@ export function AuthView({ mode, onChangeMode, onSuccess, onNotify, resetParams 
         {showDemo && (
         <div style={{ marginTop: '24px', paddingTop: '18px', borderTop: '1px solid var(--color-border)' }}>
           <p style={{ fontSize: '0.85rem', fontWeight: 600, marginBottom: '10px', color: 'var(--color-muted-foreground)' }}>
-            Akun Uji Cepat (Siap Demo Online):
+            Akun Pelanggan Demo:
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <button type="button" className="btn-outline-pill" onClick={() => quickLogin('budi@contoh.id', 'Budi123!')}>
+            <button type="button" className="btn-outline-pill" onClick={() => quickLogin('budi')} disabled={loading}>
               Demo Verified: Budi
             </button>
-            <button type="button" className="btn-outline-pill" onClick={() => quickLogin('siti@contoh.id', 'Siti123!')}>
+            <button type="button" className="btn-outline-pill" onClick={() => quickLogin('siti')} disabled={loading}>
               Demo KYC: Siti
-            </button>
-            <button type="button" className="btn-dark-pill" onClick={() => quickLogin('admin@d5rent.id', 'Admin123!')}>
-              Demo Admin Utama
             </button>
           </div>
         </div>
@@ -529,7 +562,7 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
   const [metode, setMetode] = useState('qris');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [nowMs, setNowMs] = useState(Date.now());
+  const [nowMs, setNowMs] = useState(serverNow());
 
   const pendingExt = reservation.perpanjangan?.find((e) => e.status_perpanjangan === 'menunggu_pembayaran');
   const unpaidFine = reservation.pengembalian?.status_pelunasan_tambahan === 'belum_lunas';
@@ -538,7 +571,7 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
   const isWaitingPay = reservation.status_reservasi === 'menunggu_pembayaran' || Boolean(pendingExt) || unpaidFine;
 
   useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    const id = setInterval(() => setNowMs(serverNow()), 1000);
     return () => clearInterval(id);
   }, []);
 
@@ -747,7 +780,7 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
               {(reservation.pembayaran || []).length === 0 && <li>Belum ada percobaan pembayaran.</li>}
               {(reservation.pembayaran || []).map((p) => (
                 <li key={p.id}>
-                  <span className="mono">{p.kode_referensi}</span>: {p.jenis_tagihan} ({p.metode_simulasi}), <strong>{p.status_pembayaran}</strong> {formatRupiah(p.jumlah)}
+                  <span className="mono">{p.kode_referensi}</span>: {labelTagihan(p.jenis_tagihan)} ({labelMetode(p.metode_simulasi)}), <strong>{labelStatusBayar(p)}</strong> {isRefund(p) ? '−' : ''}{formatRupiah(p.jumlah)}
                 </li>
               ))}
             </ul>
@@ -970,7 +1003,7 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
                       <span>Ajukan Perpanjangan</span>
                     </button>
                   )}
-                  {['menunggu_pembayaran', 'dikonfirmasi'].includes(r.status_reservasi) && (
+                  {['menunggu_pembayaran', 'menunggu_verifikasi_kyc', 'dikonfirmasi'].includes(r.status_reservasi) && (
                     <button type="button" className="btn-outline-pill" onClick={() => handleCancel(r)}>
                       Batalkan Pesanan
                     </button>
@@ -1094,7 +1127,7 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
               <input id="ext-end" type="datetime-local" className="input-control" value={extendEnd} onChange={(e) => setExtendEnd(e.target.value)} required />
             </div>
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn-outline-pill" onClick={() => setExtendTarget(null)}>Tutup</button>
+              <button data-modal-close type="button" className="btn-outline-pill" onClick={() => setExtendTarget(null)}>Tutup</button>
               <button type="submit" className="btn-emerald-pill">
                 <span>Cek & Lanjut Bayar</span>
               </button>
@@ -1123,7 +1156,7 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
               <textarea id="rev-comment" rows={3} className="input-control" value={reviewForm.komentar} onChange={(e) => setReviewForm({ ...reviewForm, komentar: e.target.value })} placeholder="Bagikan pengalaman kondisi kendaraan dan pelayanan..." />
             </div>
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-              <button type="button" className="btn-outline-pill" onClick={() => setReviewTarget(null)}>Batal</button>
+              <button data-modal-close type="button" className="btn-outline-pill" onClick={() => setReviewTarget(null)}>Batal</button>
               <button type="submit" className="btn-emerald-pill">
                 <span>Kirim Ulasan</span>
               </button>
@@ -1153,7 +1186,7 @@ export function CustomerHistoryAndProfileView({ user, bootstrap, onRefreshUser, 
             </div>
             <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
               <button type="button" className="btn-outline-pill" onClick={() => window.print()}>Cetak BAST</button>
-              <button type="button" className="btn-dark-pill" onClick={() => setBastTarget(null)}>Tutup</button>
+              <button data-modal-close type="button" className="btn-dark-pill" onClick={() => setBastTarget(null)}>Tutup</button>
             </div>
           </div>
         </div>

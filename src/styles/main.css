@@ -1381,3 +1381,23 @@ input[type="file"]::file-selector-button {
 .check-row > input[type="checkbox"] { flex: 0 0 auto; margin-top: 0.25em; }
 .icon-line { display: flex; align-items: flex-start; gap: 10px; }
 .icon-line > svg { flex: 0 0 auto; margin-top: 3px; color: var(--color-accent-strong); }
+
+/* Footer legal links: at least 44px tall touch targets (WCAG 2.5.5). */
+.footer-legal a {
+  display: inline-block;
+  min-height: 44px;
+  padding: 12px 4px;
+  line-height: 20px;
+}
+
+/* Dialog headers keep the close (×) button top-right, even on narrow screens. */
+.modal-box > .row-between:first-child {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.modal-box > .row-between:first-child > :first-child {
+  min-width: 0;
+}
+.modal-box > .row-between:first-child > .icon-btn {
+  flex-shrink: 0;
+}
