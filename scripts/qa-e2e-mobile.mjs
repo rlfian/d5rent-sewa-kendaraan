@@ -43,6 +43,7 @@ try {
   await page.locator('#co-mulai').fill(local(start));
   await page.locator('#co-selesai').fill(local(end));
   await page.waitForTimeout(800);
+  await page.locator('#co-sk').check(); // Syarat & Ketentuan must be accepted before booking
   await page.getByRole('button', { name: /Buat Reservasi/ }).click();
   await page.getByRole('button', { name: 'Simulasi Bayar Berhasil' }).waitFor({ timeout: 10000 });
   step('reservation created, payment screen shown');

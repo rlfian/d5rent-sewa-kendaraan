@@ -77,7 +77,14 @@ async function loginAs(page, label) {
   if (await menuBtn.isVisible().catch(() => false)) await menuBtn.click();
   await page.getByRole('button', { name: /Masuk \/ Daftar/ }).first().click();
   await page.waitForTimeout(600);
-  await page.getByRole('button', { name: label }).click();
+  if (label === 'admin') {
+    // Staff sign in through the normal form; the login page has no admin shortcut.
+    await page.locator('#auth-email').fill('admin@d5rent.id');
+    await page.locator('#auth-pass').fill(process.env.QA_ADMIN_PASSWORD || 'Admin123!');
+    await page.getByRole('button', { name: 'Masuk Sekarang' }).click();
+  } else {
+    await page.getByRole('button', { name: label }).click();
+  }
   await page.waitForTimeout(1500);
 }
 
@@ -128,7 +135,7 @@ try {
     // Admin flow
     await ctx.clearCookies();
     await page.evaluate(() => localStorage.clear());
-    await loginAs(page, 'Demo Admin Utama');
+    await loginAs(page, 'admin');
     await page.locator('.admin-tab-btn').first().waitFor({ timeout: 30000 }).catch(() => {});
     const tabBtns = page.locator('.admin-tab-btn');
     const n = await tabBtns.count();

@@ -21,6 +21,18 @@ export async function logoutSession() {
   }
 }
 
+// Difference between the server clock and this device's clock, from the HTTP Date header.
+// Countdowns (payment deadline) use server time so a device clock that is off by a minute
+// does not show 30:34 for a 30-minute hold.
+let serverOffsetMs = 0;
+export function serverNow() {
+  return Date.now() + serverOffsetMs;
+}
+function trackServerClock(res) {
+  const d = Date.parse(res.headers.get('date') || '');
+  if (Number.isFinite(d)) serverOffsetMs = d + 500 - Date.now(); // Date has 1 s resolution
+}
+
 export async function apiRequest(url, { method = 'GET', body = null } = {}) {
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
@@ -32,6 +44,7 @@ export async function apiRequest(url, { method = 'GET', body = null } = {}) {
     body: body ? JSON.stringify(body) : undefined
   });
 
+  trackServerClock(res);
   const contentType = res.headers.get('content-type') || '';
   if (contentType.includes('text/csv')) {
     if (!res.ok) throw new Error('Gagal mengunduh CSV');
