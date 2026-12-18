@@ -149,6 +149,10 @@ menampilkan peringatan sertifikat: wajar untuk uji lokal.
 ├── .dockerignore
 ├── .env.example        # daftar variabel (tanpa nilai rahasia)
 ├── database/schema.sql # DDL PostgreSQL (dijalankan otomatis)
+├── .github/workflows/deploy.yml  # CI (build + qa:api) dan deploy otomatis ke VPS
+├── deploy/
+│   ├── drivefive-deploy.sh       # skrip deploy di VPS (pull, build, cek sehat, rollback)
+│   └── setup-vps.sh              # pemasangan sekali: skrip, sudoers, kunci deploy terbatas
 └── docs/
     ├── deployment.md   # dokumen ini
     └── testing.md
@@ -170,3 +174,51 @@ Docker 29.8.2, `docker compose up -d --build` dengan `DOMAIN=localhost`:
 | User proses di container `app` | `node` (bukan root) |
 
 Deployment ke VPS dan subdomain resmi menunggu akses dari dosen; versi sementara berjalan di https://d5rent.vercel.app.
+
+## 11. Deploy otomatis dengan GitHub Actions
+
+Workflow `.github/workflows/deploy.yml` berjalan setiap ada push atau pull request ke `main`:
+
+1. **Build & uji API**: `npm ci`, `npm run build`, lalu `qa:api` terhadap server yang memakai PostgreSQL PGlite. Pull request yang gagal uji terlihat merah sebelum di-merge.
+2. **Deploy ke VPS** (hanya push ke `main` yang lulus uji): masuk ke VPS lewat SSH dan menjalankan `/usr/local/bin/drivefive-deploy <sha>`. Skrip itu mengambil kode terbaru (`git merge --ff-only origin/main`), menjalankan `docker compose up -d --build`, menunggu container `app` berstatus *healthy*, dan bila tidak sehat **kembali otomatis ke commit sebelumnya**. Setelah itu workflow memeriksa `https://sewakendaraanuinsgd.my.id/api/health`.
+
+Data dan `.env` tidak disentuh oleh deploy. Pengaturan yang tersimpan di database (misalnya `mode_demo`) tetap seperti sebelumnya.
+
+### Keamanan
+
+- Kunci SSH deploy hanya dipakai GitHub Actions dan dibatasi di `authorized_keys` dengan *forced command*: kunci itu **hanya** bisa menjalankan skrip deploy, tanpa shell, tanpa port forwarding, tanpa PTY.
+- Sudoers mengizinkan user SSH menjalankan **hanya** `/usr/local/bin/drivefive-deploy` tanpa password.
+- Skrip deploy disalin sebagai milik root, jadi perubahan di repo tidak otomatis mengubah skrip yang dijalankan sebagai root. Bila `deploy/drivefive-deploy.sh` diubah, jalankan ulang `setup-vps.sh`.
+- Argumen dari workflow hanya diterima bila berupa SHA 40 karakter yang ada di `origin/main`.
+- Kunci host VPS dipatok lewat secret `VPS_KNOWN_HOSTS` (`StrictHostKeyChecking=yes`).
+
+### Pemasangan (sekali)
+
+1. **Buat kunci deploy khusus** di komputer sendiri (tanpa passphrase, hanya untuk Actions):
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C github-actions-deploy -f drivefive_deploy
+   ```
+2. **Pasang di VPS** (sebagai user yang punya sudo, dari folder proyek):
+   ```bash
+   cd /root/d5rent-sewa-kendaraan && git pull origin main
+   sudo sh deploy/setup-vps.sh rio "$(cat drivefive_deploy.pub)"   # atau tempel isi .pub di antara tanda kutip
+   ```
+3. **Isi secrets** di repo GitHub (Settings → Secrets and variables → Actions → New repository secret). Perlu hak *admin* repo:
+
+   | Secret | Isi |
+   |---|---|
+   | `VPS_HOST` | `38.101.58.54` |
+   | `VPS_PORT` | `20174` |
+   | `VPS_USER` | `rio` |
+   | `VPS_SSH_KEY` | seluruh isi file `drivefive_deploy` (kunci privat) |
+   | `VPS_KNOWN_HOSTS` | keluaran `ssh-keyscan -p 20174 -t ed25519 38.101.58.54` |
+
+4. Hapus file kunci privat dari komputer setelah disimpan di secret. Untuk mencabut akses, hapus baris `github-actions-deploy` dari `~/.ssh/authorized_keys` user di VPS.
+5. Uji: tab **Actions** → *CI & Deploy VPS* → **Run workflow**, atau push commit ke `main`.
+
+Tanpa secrets, job deploy dilewati dan job uji tetap berjalan (misalnya di fork).
+
+### Deploy manual
+
+Dari VPS: `sudo drivefive-deploy`. Riwayat dan log setiap deploy ada di tab **Actions** GitHub.
+

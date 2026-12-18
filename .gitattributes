@@ -1,0 +1,6 @@
+# Skrip shell dijalankan di Linux (VPS / GitHub Actions): selalu LF.
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+Caddyfile text eol=lf
+Dockerfile text eol=lf
