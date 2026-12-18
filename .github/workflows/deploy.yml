@@ -1,0 +1,112 @@
+# CI + deploy otomatis ke VPS.
+# - Setiap push / pull request ke main: build frontend + uji API (qa:api) memakai PostgreSQL PGlite.
+# - Push ke main yang lulus uji: masuk ke VPS lewat SSH dan menjalankan skrip deploy
+#   (git pull + docker compose up -d --build, rollback otomatis bila app tidak sehat).
+# Kunci SSH deploy dibatasi di VPS (forced command) sehingga hanya bisa menjalankan skrip deploy.
+# Secrets yang dibutuhkan (Settings > Secrets and variables > Actions):
+#   VPS_HOST, VPS_PORT, VPS_USER, VPS_SSH_KEY (kunci privat deploy), VPS_KNOWN_HOSTS
+# Tanpa secrets tersebut job deploy dilewati (misalnya di fork), job uji tetap berjalan.
+# Panduan pemasangan: docs/deployment.md bagian 11.
+name: CI & Deploy VPS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build & uji API
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Jalankan PostgreSQL (PGlite) + server
+        run: |
+          npm run dev:db > devdb.log 2>&1 &
+          for i in $(seq 1 30); do nc -z 127.0.0.1 5433 && break; sleep 1; done
+          DATABASE_URL=postgres://postgres@127.0.0.1:5433/postgres DB_POOL_MAX=1 PORT=3000 \
+            npm start > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/api/health && exit 0; sleep 1; done
+          echo "Server tidak siap dalam 60 detik"; exit 1
+
+      - name: Uji API (qa:api)
+        run: QA_BASE=http://localhost:3000 npm run qa:api
+
+      - name: Log server bila gagal
+        if: failure()
+        run: tail -n 80 server.log devdb.log || true
+
+  deploy:
+    name: Deploy ke VPS
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    # Satu deploy pada satu waktu; deploy berikutnya menunggu, tidak membatalkan yang berjalan.
+    concurrency:
+      group: deploy-vps
+      cancel-in-progress: false
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_PORT: ${{ secrets.VPS_PORT }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+      VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+      SITE_URL: https://sewakendaraanuinsgd.my.id
+    steps:
+      - name: Periksa secrets
+        id: cek
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_KNOWN_HOSTS" ]; then
+            echo "Secrets VPS belum diisi: deploy dilewati."
+            echo "siap=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "siap=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Siapkan kunci SSH
+        if: steps.cek.outputs.siap == 'true'
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy
+        if: steps.cek.outputs.siap == 'true'
+        # Argumen yang dikirim hanya SHA commit; VPS memastikan commit itu ada di origin/main.
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "${VPS_PORT:-22}" \
+            -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            "$VPS_USER@$VPS_HOST" "$GITHUB_SHA"
+
+      - name: Cek situs live
+        if: steps.cek.outputs.siap == 'true'
+        run: |
+          for i in $(seq 1 20); do
+            if curl -sf "$SITE_URL/api/health"; then echo; echo "Situs sehat."; exit 0; fi
+            sleep 3
+          done
+          echo "Situs tidak sehat setelah deploy"; exit 1
+
+      - name: Hapus kunci
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
