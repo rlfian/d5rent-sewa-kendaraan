@@ -20,6 +20,7 @@ import {
   PaymentAndInvoiceView
 } from './components/CustomerPortal';
 import AdminPortal from './components/AdminPortal';
+import { BrandLogo } from './components/BrandLogo';
 import { apiRequest, getToken, logoutSession, setToken } from './utils/api';
 import { useRevealOnScroll } from './utils/motion';
 import {
@@ -309,8 +310,7 @@ export default function App() {
               setView('landing');
             }}
           >
-            <span className="brand-mark brand-mark-text" aria-hidden="true">D5</span>
-            <span>{rentalCfg.nama_rental || 'DriveFive'}</span>
+            <BrandLogo name={rentalCfg.nama_rental || 'DriveFive'} size={36} />
           </a>
 
           <button
@@ -552,10 +552,7 @@ export default function App() {
       <footer className="site-footer no-print">
         <div className="container footer-grid">
           <div className="stack-sm">
-            <div className="row-wrap">
-              <span className="brand-mark brand-mark-text" aria-hidden="true">D5</span>
-              <strong>{rentalCfg.nama_rental || 'DriveFive'}</strong>
-            </div>
+            <BrandLogo name={rentalCfg.nama_rental || 'DriveFive'} size={32} as="strong" className="brand-logo-footer" />
             <p className="muted-sm">
               Layanan setiap hari {rentalCfg.jam_buka || '07:00'}–{rentalCfg.jam_tutup || '21:00'} WIB. {rentalCfg.alamat_garasi}
             </p>

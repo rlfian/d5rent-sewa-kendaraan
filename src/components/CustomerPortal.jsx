@@ -14,6 +14,7 @@ import {
   UserCheck
 } from './Icons';
 import { apiRequest, serverNow } from '../utils/api';
+import { BrandLogo } from './BrandLogo';
 import {
   buildWaLink,
   formatRupiah,
@@ -743,6 +744,10 @@ export function PaymentAndInvoiceView({ reservation, bootstrap, onUpdated, onBac
 
         {/* Printable Digital Invoice + QR */}
         <section className="panel-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="invoice-brand">
+            <BrandLogo name={bootstrap?.pengaturan?.nama_rental || 'DriveFive'} size={30} />
+            <span className="muted-sm">Invoice Digital</span>
+          </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
             <div>
               <span className="badge badge-emerald">{STATUS_LABELS[reservation.status_reservasi]}</span>
