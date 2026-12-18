@@ -15,7 +15,9 @@ case "$SHA" in
   *) [ "${#SHA}" -eq 40 ] || { echo "SHA commit harus 40 karakter." >&2; exit 2; } ;;
 esac
 
-exec 9>/var/lock/drivefive-deploy.lock
+# /run hanya bisa ditulis root; /var/lock bisa ditulis semua user (file milik user lain
+# di sana tidak bisa dibuka root karena fs.protected_regular, sehingga deploy macet).
+exec 9>/run/drivefive-deploy.lock
 flock -w 600 9 || { echo "Deploy lain masih berjalan." >&2; exit 75; }
 
 cd "$APP_DIR"
