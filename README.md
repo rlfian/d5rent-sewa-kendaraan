@@ -1,3 +1,5 @@
+<p align="center"><img src="public/images/logo-drivefive.png" alt="DriveFive" width="320" /></p>
+
 # DriveFive: Sistem Penyewaan Kendaraan (Kelompok D5)
 
 Aplikasi web penyewaan kendaraan berbasis blok 24 jam sesuai `PRD_Sistem_Penyewaan_Kendaraan.md`.
@@ -84,3 +86,17 @@ Keamanan: signature notifikasi diverifikasi (SHA-512 + server key), nominal dico
 2. Isi `DATABASE_URL` (Supabase transaction pooler); `D5_SECRET` opsional.
 3. Deploy; cek `/api/health`. Skema `d5rent` dan data awal dibuat otomatis pada request pertama.
 4. Login sebagai Pengelola dan ganti password awal.
+
+## Logo
+
+Logo DriveFive: angka **5** yang lengkung bawahnya digambar sebagai jalan dengan marka putus-putus, di atas ubin hijau emerald (`#1CD67B`) dengan garis navy (`#0A101D`). Tulisan memakai Poppins Bold, "Five" berwarna emerald.
+
+| File | Kegunaan |
+|---|---|
+| `public/logo-mark.svg`, `public/favicon.svg` | Ikon (vektor) |
+| `public/favicon.ico`, `public/favicon-32.png` | Favicon browser |
+| `public/apple-touch-icon.png`, `public/icon-192.png`, `public/icon-512.png`, `public/icon-maskable-512.png` | Ikon layar utama iOS/Android (`site.webmanifest`) |
+| `public/images/logo-drivefive.png`, `public/images/logo-drivefive-dark.png` | Logo horizontal untuk latar terang/gelap (laporan, slide) |
+| `public/images/og-drivefive.jpg` | Gambar pratinjau tautan (WhatsApp, media sosial) |
+| `src/components/BrandLogo.jsx` | Komponen logo di aplikasi (header, footer, invoice) |
+

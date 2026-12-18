@@ -338,15 +338,39 @@ textarea:disabled {
   min-height: 44px;
 }
 
-.brand-mark {
+.brand-logo {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  background-color: var(--color-accent);
-  color: var(--color-on-accent);
+  gap: 10px;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.brand-logo-mark {
+  flex-shrink: 0;
+  display: block;
+}
+
+/* "Five" in the wordmark: bright emerald on dark surfaces, deeper emerald on light ones (AA contrast). */
+.brand-logo-accent { color: var(--color-accent-strong); }
+.site-header .brand-logo-accent,
+.site-footer .brand-logo-accent { color: var(--color-accent); }
+
+.site-footer .brand-logo-footer {
+  color: var(--color-on-primary);
+  font-size: 1.125rem;
+}
+
+.invoice-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 1.05rem;
 }
 
 .nav-links {
@@ -1318,13 +1342,6 @@ input[type="file"]::file-selector-button {
 }
 
 /* Brand mark "D5" as in the design kit */
-.brand-mark-text {
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 0.95rem;
-  letter-spacing: -0.02em;
-}
-
 /* Skeleton shimmer for loading states */
 .skeleton {
   background: linear-gradient(90deg, var(--color-muted) 25%, #e8edf3 37%, var(--color-muted) 63%);
@@ -1386,8 +1403,10 @@ input[type="file"]::file-selector-button {
 .footer-legal a {
   display: inline-block;
   min-height: 44px;
+  min-width: 44px;
   padding: 12px 4px;
   line-height: 20px;
+  text-align: center;
 }
 
 /* Dialog headers keep the close (×) button top-right, even on narrow screens. */
